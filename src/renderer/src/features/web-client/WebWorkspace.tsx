@@ -81,6 +81,14 @@ import { INSTANCE_TRANSFER_CAPABILITY } from "@openbot/contracts/team-protocol/i
 import { MCP_SIGN_IN_CAPABILITY } from "@openbot/contracts/team-protocol/mcp-sign-in-v1";
 import { MESSAGE_DELETE_CAPABILITY } from "@openbot/contracts/team-protocol/message-delete-v1";
 import { MESSAGE_PINS_CAPABILITY } from "@openbot/contracts/team-protocol/message-pins-v1";
+import {
+  decodeProjectMemoryDetail,
+  decodeProjectMemoryList,
+  decodeProjectMemoryWrite,
+  PROJECT_MEMORY_ROUTES,
+  projectMemoryChangeRequest,
+  projectMemoryQueryBody,
+} from "@openbot/contracts/team-protocol/project-memory-v1";
 import { PROVIDER_ACCOUNTS_CAPABILITY } from "@openbot/contracts/team-protocol/provider-accounts-v1";
 import { ROUTINE_FLOW_STOP_CAPABILITY } from "@openbot/contracts/team-protocol/routine-flow-stop-v1";
 import { ROUTINE_FLOWS_CAPABILITY } from "@openbot/contracts/team-protocol/routine-flows-v1";
@@ -276,6 +284,7 @@ import type { HostServerAuditCalls } from "../servers/ServerAuditSection";
 import type { HostBrowsingMemoryCalls } from "../servers/ServerBrowsingMemorySetting";
 import type { HostMemoryLimitCalls } from "../servers/ServerMemoryLimitSetting";
 import type { HostMemoryReviewCalls } from "../servers/ServerMemoryReviewSetting";
+import type { HostProjectMemoryCalls } from "../servers/ServerProjectMemorySection";
 import type { HostAgentAccessCalls } from "../servers/ServerRolesSection";
 import type { ServerHostedSitesOptions, ServerSettingsSection } from "../servers/ServerSettingsModal";
 import type { HostSkillLearningCalls } from "../servers/ServerSkillLearningSetting";
@@ -1787,6 +1796,17 @@ function WebWorkspaceFrame(props: WebWorkspaceProps) {
   const hostServerAuditCalls: HostServerAuditCalls = {
     getAuditLog: async (serverId) =>
       runTeamEffect(getHostAuditLog(hostRequest(serverId)).pipe(Effect.mapError((error) => error.cause))),
+  };
+  /** Server Settings > Project Memory on a host with `project-memory-v1`. */
+  const hostProjectMemoryCalls: HostProjectMemoryCalls = {
+    listProjectMemory: (query, serverId) =>
+      hostRequest(serverId)("POST", PROJECT_MEMORY_ROUTES.list, decodeProjectMemoryList, projectMemoryQueryBody(query)),
+    getProjectMemory: (id, serverId) =>
+      hostRequest(serverId)("POST", PROJECT_MEMORY_ROUTES.detail, decodeProjectMemoryDetail, { id }),
+    changeProjectMemory: (change, serverId) => {
+      const { route, body } = projectMemoryChangeRequest(change);
+      return hostRequest(serverId)("POST", route, decodeProjectMemoryWrite, body);
+    },
   };
   /** Server Settings > Agents on a host with `agent-defaults-v1`. */
   const hostAgentDefaultsCalls: HostAgentDefaultsCalls = {
@@ -3520,6 +3540,7 @@ function WebWorkspaceFrame(props: WebWorkspaceProps) {
                         hostDefaultProvider={{ calls: providerAdmin.hostDefaultProviderCalls }}
                         agentAccess={{ calls: hostAgentAccessCalls, listAgents: () => workspace.runtime.listAgents() }}
                         serverAudit={{ calls: hostServerAuditCalls, listAgents: () => workspace.runtime.listAgents() }}
+                        projectMemory={{ calls: hostProjectMemoryCalls }}
                         agentDefaults={{
                           calls: hostAgentDefaultsCalls,
                           listAgents: () => workspace.runtime.listAgents(),

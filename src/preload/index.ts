@@ -102,6 +102,11 @@ import {
   decodeWebhookSecret,
   decodeWebhookTestResult,
 } from "@openbot/contracts/ipc-events";
+import {
+  decodeProjectMemoryDetail,
+  decodeProjectMemoryList,
+  decodeProjectMemoryWrite,
+} from "@openbot/contracts/team-protocol/project-memory-v1";
 import { contextBridge, ipcRenderer, webUtils } from "electron";
 import {
   decodeAccountUsageFromMain,
@@ -1307,6 +1312,9 @@ const openbotApi: OpenBotDesktopApi = {
     getAgentAccess: decodeAgentAccessSnapshot,
     setAgentAccess: decodeAgentAccessSnapshot,
     getAuditLog: decodeServerAuditLog,
+    listProjectMemory: decodeProjectMemoryList,
+    getProjectMemory: decodeProjectMemoryDetail,
+    changeProjectMemory: decodeProjectMemoryWrite,
   }),
   agentImport: bridgeGroup(IPC_ENDPOINTS.agentImport, {
     choose: decodeAgentImportPreview,

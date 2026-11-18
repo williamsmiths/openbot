@@ -792,6 +792,7 @@ function registerIpcHandlers({
   agentAccess,
   mcpAccess,
   serverAudit,
+  projectMemory,
   teamStore,
   serverTimezone,
   hostTurnLimits,
@@ -1050,6 +1051,7 @@ function registerIpcHandlers({
       modelVisibility,
       agentAccess,
       serverAudit,
+      projectMemory,
       localServerId: () => teamStore.getIdentity()?.serverId,
       localAgentIds: () => service.listAgents().map((agent) => agent.id),
       localOwner: () => {

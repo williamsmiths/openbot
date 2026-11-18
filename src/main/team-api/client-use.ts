@@ -47,6 +47,7 @@ import { MEMORY_REVIEW_ROUTES } from "@openbot/contracts/team-protocol/memory-re
 import { MESSAGE_PINS_ROUTES } from "@openbot/contracts/team-protocol/message-pins-v1";
 import { MODEL_VISIBILITY_ROUTES } from "@openbot/contracts/team-protocol/model-visibility-v1";
 import { PENDING_APPROVAL_ROUTES } from "@openbot/contracts/team-protocol/pending-approval-v1";
+import { PROJECT_MEMORY_ROUTES } from "@openbot/contracts/team-protocol/project-memory-v1";
 import { PROMPT_CACHE_TTL_ROUTES } from "@openbot/contracts/team-protocol/prompt-cache-ttl-v1";
 import { PROVIDER_ACCOUNT_MODELS_ROUTES } from "@openbot/contracts/team-protocol/provider-account-models-v1";
 import { PROVIDER_ACCOUNT_POOL_ROUTES } from "@openbot/contracts/team-protocol/provider-account-pool-v1";
@@ -144,6 +145,8 @@ const PASSIVE_ROUTES: ReadonlySet<string> = new Set([
   KONG_GITHUB_ROUTES.analyses,
   KONG_GITHUB_ROUTES.analysis,
   KONG_GITHUB_ROUTES.ask,
+  PROJECT_MEMORY_ROUTES.list,
+  PROJECT_MEMORY_ROUTES.detail,
   PROVIDER_USAGE_TERTIARY_ROUTES.list,
   BACKGROUND_PROCESSES_ROUTES.list,
   AGENT_WAITS_ROUTES.list,

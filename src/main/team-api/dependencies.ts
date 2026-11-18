@@ -29,6 +29,7 @@ import type { MachineDetailsSampler } from "../machine-details";
 import type { MemoryReviewPreferenceStore } from "../memory-review-preference-store";
 import type { ModelVisibility } from "../model-visibility";
 import type { PreferenceFileFailure } from "../preference-file";
+import type { ProjectMemoryProxy } from "../project-memory";
 import type { PromptCacheTtlPreferenceStore } from "../prompt-cache-ttl-preference-store";
 import type { ProviderCredentialStore } from "../provider-credential-store";
 import type { ProviderDetection } from "../provider-detection";
@@ -327,6 +328,8 @@ export type TeamApiMachine = Pick<
 >;
 /** `machine-resources-v2`: the live machine monitor. The route is admin-only. */
 export type TeamApiMachineDetails = Pick<MachineDetailsSampler, "details">;
+/** `project-memory-v1`: the harness owner socket on this machine. The routes are owner-only. */
+export type TeamApiProjectMemory = Pick<ProjectMemoryProxy, "available" | "call">;
 /** `kong-github-v1`: the KongCowork companion on this machine. The routes are admin-only. */
 export type TeamApiKongGithub = Pick<KongCompanion, "available" | "call">;
 /**
@@ -764,6 +767,7 @@ export interface TeamApiOptions {
   machine?: TeamApiMachine;
   machineDetails?: TeamApiMachineDetails;
   kongGithub?: TeamApiKongGithub;
+  projectMemory?: TeamApiProjectMemory;
   backgroundProcesses?: TeamApiBackgroundProcesses;
   liveVoice?: TeamApiLiveVoice;
   hostedSites?: TeamApiHostedSites;

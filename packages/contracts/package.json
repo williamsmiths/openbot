@@ -147,6 +147,7 @@
     "./team-protocol/machine-resources-v1": "./src/team-protocol/machine-resources-v1.ts",
     "./team-protocol/machine-resources-v2": "./src/team-protocol/machine-resources-v2.ts",
     "./team-protocol/kong-github-v1": "./src/team-protocol/kong-github-v1.ts",
+    "./team-protocol/project-memory-v1": "./src/team-protocol/project-memory-v1.ts",
     "./team-protocol/provider-usage-tertiary-v1": "./src/team-protocol/provider-usage-tertiary-v1.ts",
     "./team-protocol/agent-admin-v1": "./src/team-protocol/agent-admin-v1.ts",
     "./team-protocol/agent-memories-v1": "./src/team-protocol/agent-memories-v1.ts",

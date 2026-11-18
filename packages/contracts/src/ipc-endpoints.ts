@@ -11,6 +11,13 @@ import type {
   SetAgentSessionSettingInput,
 } from "./ipc-agent-session-settings";
 import type { ServerAuditLog } from "./ipc-server-audit";
+import type {
+  ProjectMemoryChange,
+  ProjectMemoryDetail,
+  ProjectMemoryList,
+  ProjectMemoryQuery,
+  ProjectMemoryWriteResult,
+} from "./team-protocol/project-memory-v1";
 // The one channel list. Each endpoint holds its wire value, the group it belongs to, and whether it
 // is a request the renderer invokes or an event the main process sends. That is what lets a
 // registrar bind its handlers as an object keyed by endpoint, so a channel with no handler, and a
@@ -1473,6 +1480,14 @@ export const IPC_ENDPOINTS = {
     setAgentAccess: scopedRequest<AgentAccessChange, AgentAccessSnapshot, "required">()("host-admin:set-agent-access"),
     // The changes to members, roles and agent access of the server, newest first (`server-audit-v1`).
     getAuditLog: scopedQuery<ServerAuditLog, "required">()("host-admin:get-audit-log"),
+    // The Native Memory of the kongCowork harness on the host (`project-memory-v1`). Owner only.
+    listProjectMemory: scopedRequest<ProjectMemoryQuery, ProjectMemoryList, "required">()(
+      "host-admin:list-project-memory",
+    ),
+    getProjectMemory: scopedRequest<string, ProjectMemoryDetail, "required">()("host-admin:get-project-memory"),
+    changeProjectMemory: scopedRequest<ProjectMemoryChange, ProjectMemoryWriteResult, "required">()(
+      "host-admin:change-project-memory",
+    ),
   },
   // The built-in GitHub connection of this computer. The token stays in main; every answer is the
   // status only. The `host*` endpoints reach the connection of a joined server (`connectors-v1`): the

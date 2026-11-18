@@ -808,3 +808,14 @@ export const MembersEmpty: Story = {
     invites: [],
   },
 };
+
+/** Project Memory on this computer's host, with example data (`project-memory-v1`). */
+export const LocalProjectMemory: Story = {
+  args: { ...LocalOnline.args, initialSection: "memory", projectMemory: {} },
+  parameters: { viewport: { defaultViewport: "serverDesktop" } },
+};
+
+export const LocalProjectMemoryNarrow: Story = {
+  ...LocalProjectMemory,
+  parameters: { viewport: { defaultViewport: "serverNarrow" } },
+};

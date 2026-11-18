@@ -124,6 +124,7 @@ import { MODEL_VISIBILITY_CAPABILITY } from "./model-visibility-v1";
 import { ONEPASSWORD_CONNECTOR_CAPABILITY } from "./onepassword-connector-v1";
 import { PASSWORD_MANAGERS_CAPABILITY } from "./password-managers-v1";
 import { PENDING_APPROVAL_CAPABILITY } from "./pending-approval-v1";
+import { PROJECT_MEMORY_CAPABILITY } from "./project-memory-v1";
 import { PROMPT_CACHE_TTL_CAPABILITY } from "./prompt-cache-ttl-v1";
 import { TEAM_PROMPT_MULTI_SELECT_CAPABILITY } from "./prompt-multi-select-v1";
 import { PROVIDER_ACCOUNT_KEYS_CAPABILITY } from "./provider-account-keys-v1";
@@ -659,6 +660,7 @@ export const TEAM_CURRENT_CAPABILITIES = [
   BROWSER_SIGN_IN_STORAGE_CAPABILITY,
   MACHINE_DETAILS_CAPABILITY,
   KONG_GITHUB_CAPABILITY,
+  PROJECT_MEMORY_CAPABILITY,
   PROVIDER_USAGE_TERTIARY_CAPABILITY,
   TEAM_AGENT_LANE_TURNS_CAPABILITY,
 ] as const;
@@ -779,6 +781,7 @@ export const TEAM_BOOTSTRAP_CAPABILITIES = TEAM_CURRENT_CAPABILITIES.filter(
     capability !== MACHINE_RESOURCES_CAPABILITY &&
     capability !== MACHINE_DETAILS_CAPABILITY &&
     capability !== KONG_GITHUB_CAPABILITY &&
+    capability !== PROJECT_MEMORY_CAPABILITY &&
     capability !== PROVIDER_USAGE_TERTIARY_CAPABILITY &&
     capability !== TEAM_AGENT_LANE_TURNS_CAPABILITY &&
     capability !== PROMPT_CACHE_TTL_CAPABILITY &&
@@ -1010,6 +1013,7 @@ export const TEAM_PROTOCOL_V9_ONLY_CAPABILITIES: ReadonlySet<string> = new Set<T
   BROWSER_SIGN_IN_STORAGE_CAPABILITY,
   MACHINE_DETAILS_CAPABILITY,
   KONG_GITHUB_CAPABILITY,
+  PROJECT_MEMORY_CAPABILITY,
   PROVIDER_USAGE_TERTIARY_CAPABILITY,
   TEAM_AGENT_LANE_TURNS_CAPABILITY,
 ]);
@@ -1088,6 +1092,7 @@ export function legacyTeamCapabilities(capabilities: readonly string[]): string[
       capability !== MACHINE_RESOURCES_CAPABILITY &&
       capability !== MACHINE_DETAILS_CAPABILITY &&
       capability !== KONG_GITHUB_CAPABILITY &&
+      capability !== PROJECT_MEMORY_CAPABILITY &&
       capability !== PROVIDER_USAGE_TERTIARY_CAPABILITY &&
       capability !== TEAM_AGENT_LANE_TURNS_CAPABILITY &&
       capability !== PROMPT_CACHE_TTL_CAPABILITY &&

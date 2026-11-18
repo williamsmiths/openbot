@@ -349,6 +349,7 @@ import { PasswordManagersService } from "./password-managers/password-managers-s
 import { managedProtonPassCli } from "./password-managers/proton-pass-cli-installer";
 import { ProtonPassDriver, protonPassRecordSchema } from "./password-managers/proton-pass-driver";
 import { PointerForwardingGate } from "./pointer-forwarding-gate";
+import { ProjectMemoryProxy } from "./project-memory";
 import { PromptCacheTtlPreferenceStore } from "./prompt-cache-ttl-preference-store";
 import { ProviderAccountsHost } from "./provider-accounts-host";
 import { createProviderCliAppVersionStore } from "./provider-cli-app-version-store";
@@ -750,6 +751,8 @@ export interface ApplicationServices {
   agentAccess: AgentAccessStore;
   mcpAccess: McpAccessControl;
   serverAudit: ServerAuditStore;
+  /** `project-memory-v1`: the harness owner socket of this computer. */
+  projectMemory: ProjectMemoryProxy;
   serverTimezone: ServerTimezonePreferenceStore;
   hostTurnLimits: HostTurnLimitsPreferenceStore;
   serverPersonality: ServerPersonalityPreferenceStore;
@@ -2880,6 +2883,8 @@ export async function createApplicationServices({
   const machineDetails = new MachineDetailsSampler(storageSources.roots.data);
   // `kong-github-v1`: advertised only while the companion token file holds the key.
   const kongGithub = new KongCompanion();
+  // `project-memory-v1`: advertised only while the harness owner socket exists.
+  const projectMemory = new ProjectMemoryProxy();
   teardown.push(TEARDOWN_ORDER.machineAlerts, "the machine monitor", () => machineDetails.close());
   ingressHostId = () => teamStore.getIdentity()?.serverId ?? null;
   signalIngress.reconnect();
@@ -3391,6 +3396,7 @@ export async function createApplicationServices({
     // Present, so the host advertises `machine-resources-v2`. The route is admin-only.
     machineDetails,
     kongGithub,
+    projectMemory,
     // Present, so the host advertises `background-processes-v1`. The routes are admin-only. A Windows
     // host answers a null list, as this computer does there.
     backgroundProcesses: {
@@ -4611,6 +4617,7 @@ export async function createApplicationServices({
     agentAccess,
     mcpAccess,
     serverAudit,
+    projectMemory,
     serverTimezone,
     hostTurnLimits,
     serverPersonality,

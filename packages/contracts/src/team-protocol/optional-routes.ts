@@ -97,6 +97,7 @@ import { MODEL_VISIBILITY_CODECS } from "./model-visibility-v1";
 import { ONEPASSWORD_CONNECTOR_CODECS } from "./onepassword-connector-v1";
 import { PASSWORD_MANAGERS_CODECS } from "./password-managers-v1";
 import { PENDING_APPROVAL_CODECS } from "./pending-approval-v1";
+import { PROJECT_MEMORY_CODECS } from "./project-memory-v1";
 import { PROMPT_CACHE_TTL_CODECS } from "./prompt-cache-ttl-v1";
 import { PROVIDER_ACCOUNT_KEYS_CODECS } from "./provider-account-keys-v1";
 import { PROVIDER_ACCOUNT_MODELS_CODECS } from "./provider-account-models-v1";
@@ -256,6 +257,7 @@ const CODECS: ReadonlyMap<string, OptionalRouteCodec> = new Map([
   ...MACHINE_RESOURCES_CODECS,
   ...MACHINE_DETAILS_CODECS,
   ...KONG_GITHUB_CODECS,
+  ...PROJECT_MEMORY_CODECS,
   ...PROVIDER_USAGE_TERTIARY_CODECS,
   ...PROVIDER_ACCOUNTS_CODECS,
   ...PROVIDER_ACCOUNT_RELAY_CODECS,

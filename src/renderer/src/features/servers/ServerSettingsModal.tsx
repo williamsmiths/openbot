@@ -21,6 +21,7 @@ import {
   ArrowLeftRight,
   Blocks,
   Bot,
+  Brain,
   Button,
   CalendarClock,
   Download,
@@ -86,6 +87,7 @@ import { createServerMembersSection } from "./ServerMembersSection";
 import type { ServerMemoryLimitOptions } from "./ServerMemoryLimitSetting";
 import type { ServerMemoryReviewOptions } from "./ServerMemoryReviewSetting";
 import { type ServerPersonalityOptions, ServerPersonalitySetting } from "./ServerPersonalitySetting";
+import { createServerProjectMemorySection, type ServerProjectMemoryOptions } from "./ServerProjectMemorySection";
 import { createServerRolesSection, type ServerAgentAccessOptions } from "./ServerRolesSection";
 import { type ServerRoutineFeedOptions, ServerRoutineFeedPanel } from "./ServerRoutineFeedPanel";
 import type { ServerSkillLearningOptions } from "./ServerSkillLearningSetting";
@@ -290,6 +292,8 @@ export interface ServerSettingsModalProps {
    * a remote host with `server-audit-v1` that this member administers.
    */
   serverAudit?: ServerAuditOptions | undefined;
+  /** Project Memory shows only when a caller supplies this, for the owner of a host with `project-memory-v1`. */
+  projectMemory?: ServerProjectMemoryOptions | undefined;
   /**
    * The Agents section appears only when a caller supplies this: for this computer, and for an online
    * remote host with `agent-defaults-v1` that this member administers.
@@ -337,6 +341,7 @@ export type ServerSettingsSection =
   | "members"
   | "roles"
   | "audit"
+  | "memory"
   | "desktop"
   | "mcp"
   | "storage"
@@ -357,6 +362,7 @@ const sections = {
   members: { title: "server.settings.membersTitle", description: "server.settings.membersDescription" },
   roles: { title: "server.settings.rolesTitle", description: "server.settings.rolesDescription" },
   audit: { title: "server.settings.auditTitle", description: "server.settings.auditDescription" },
+  memory: { title: "server.settings.projectMemoryTitle", description: "server.settings.projectMemoryDescription" },
   desktop: { title: "server.settings.desktopTitle", description: "server.settings.desktopDescription" },
   mcp: { title: "server.settings.mcpTitle", description: "server.settings.mcpDescription" },
   storage: { title: "server.settings.storageTitle", description: "server.settings.storageDescription" },
@@ -378,6 +384,7 @@ const NAV_SECTIONS: ReadonlyArray<{ value: Section; icon: typeof Settings }> = [
   { value: "members", icon: UsersRound },
   { value: "roles", icon: ShieldCheck },
   { value: "audit", icon: History },
+  { value: "memory", icon: Brain },
   { value: "desktop", icon: Monitor },
   { value: "mcp", icon: Blocks },
   { value: "storage", icon: HardDrive },
@@ -512,6 +519,7 @@ export function ServerSettingsModal(props: ServerSettingsModalProps) {
   const general = createServerGeneralSection(host);
   const roles = createServerRolesSection(host, () => section() === "roles" || section() === "members");
   const audit = createServerAuditSection(host, () => section() === "audit");
+  const memory = createServerProjectMemorySection(host, () => section() === "memory");
   const agents = createServerAgentsSection(host, () => section() === "agents");
 
   /** Whether this server and the caller support the section. */
@@ -530,6 +538,8 @@ export function ServerSettingsModal(props: ServerSettingsModalProps) {
         return roles.available();
       case "audit":
         return audit.available();
+      case "memory":
+        return memory.available();
       case "desktop":
         return remoteDesktopSection();
       case "mcp":
@@ -663,6 +673,7 @@ export function ServerSettingsModal(props: ServerSettingsModalProps) {
         companySignIn.resetForServer();
         roles.resetForServer();
         audit.resetForServer();
+        memory.resetForServer();
         agents.resetForServer();
       }
       if (!editing) general.syncFromServer(name, logoUrl);
@@ -682,6 +693,14 @@ export function ServerSettingsModal(props: ServerSettingsModalProps) {
     () => section() === "audit" && !audit.available(),
     (gone) => {
       if (gone) setSection("members");
+    },
+  );
+
+  /** Project Memory leaves with the access that gives it, as Roles does. */
+  createEffect(
+    () => section() === "memory" && !memory.available(),
+    (gone) => {
+      if (gone) setSection("general");
     },
   );
 
@@ -743,6 +762,7 @@ export function ServerSettingsModal(props: ServerSettingsModalProps) {
         value === "members" ||
         value === "roles" ||
         value === "audit" ||
+        value === "memory" ||
         value === "desktop" ||
         value === "mcp" ||
         value === "storage" ||
@@ -957,6 +977,11 @@ export function ServerSettingsModal(props: ServerSettingsModalProps) {
         <Show when={audit.available()}>
           <Tabs.Content value="audit" class="settings-modal-tab-panel server-settings-panel" data-tab="audit">
             <audit.Panel />
+          </Tabs.Content>
+        </Show>
+        <Show when={memory.available()}>
+          <Tabs.Content value="memory" class="settings-modal-tab-panel server-settings-panel" data-tab="memory">
+            <memory.Panel />
           </Tabs.Content>
         </Show>
         <Show when={remoteDesktopSection()}>

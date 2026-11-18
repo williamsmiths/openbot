@@ -1,0 +1,307 @@
+/* Server Settings > Project Memory (`project-memory-v1`). */
+
+.project-memory-toolbar {
+  display: flex;
+  flex-direction: column;
+  gap: var(--openbot-space-2);
+  margin-bottom: var(--openbot-space-3);
+}
+
+.project-memory-states,
+.project-memory-detail-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--openbot-space-1);
+}
+
+/* Four filters and the view switch on one line; two filters a line on a narrow window. */
+.project-memory-filters {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr)) auto;
+  align-items: center;
+  gap: var(--openbot-space-2);
+}
+
+.project-memory-filters .ui-select,
+.project-memory-filters .ui-select-trigger {
+  min-width: 0;
+  width: 100%;
+}
+
+.project-memory-filters .ui-select-trigger[data-active] {
+  border-color: var(--openbot-accent);
+}
+
+.project-memory-views {
+  display: flex;
+  gap: var(--openbot-space-1);
+}
+
+.project-memory-count {
+  min-width: 18px;
+  padding-inline: var(--openbot-space-1);
+  border-radius: var(--openbot-radius-pill);
+  background: var(--openbot-bg-control);
+  color: var(--openbot-text-secondary);
+  font-size: var(--openbot-text-sm);
+  text-align: center;
+}
+
+.project-memory-row {
+  cursor: pointer;
+}
+
+.project-memory-row:hover,
+.project-memory-row:focus-visible {
+  background: var(--openbot-bg-control-hover);
+}
+
+.project-memory-row[data-ended],
+.settings-modal-row[data-ended] {
+  opacity: 0.6;
+}
+
+.project-memory-kind {
+  display: inline-flex;
+  width: 32px;
+  height: 32px;
+  align-items: center;
+  justify-content: center;
+  border-radius: var(--openbot-radius-md);
+  background: var(--openbot-bg-control);
+  color: var(--openbot-text-secondary);
+}
+
+.project-memory-kind svg,
+.project-memory-row-icon {
+  width: var(--openbot-icon-sm);
+  height: var(--openbot-icon-sm);
+  flex-shrink: 0;
+  color: var(--openbot-text-muted);
+}
+
+.project-memory-kind[data-kind="requirement"],
+.project-memory-kind[data-kind="goal"],
+.project-memory-kind[data-kind="rule"] {
+  background: var(--openbot-success-soft);
+  color: var(--openbot-success-text);
+}
+
+.project-memory-kind[data-kind="decision"] {
+  background: var(--openbot-accent-soft);
+  color: var(--openbot-accent-text);
+}
+
+.project-memory-kind[data-kind="experience"] {
+  background: var(--openbot-danger-soft);
+  color: var(--openbot-warning);
+}
+
+.project-memory-title {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: var(--openbot-space-2);
+  min-width: 0;
+}
+
+.project-memory-key,
+.project-memory-uri {
+  color: var(--openbot-text-muted);
+  font-family: var(--openbot-font-mono);
+  font-size: var(--openbot-text-sm);
+  overflow-wrap: anywhere;
+}
+
+.project-memory-meta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--openbot-space-1-5);
+  color: var(--openbot-text-muted);
+  font-size: var(--openbot-text-sm);
+}
+
+.project-memory-author,
+.project-memory-version,
+.project-memory-usage {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--openbot-space-1);
+  white-space: nowrap;
+}
+
+.project-memory-author svg,
+.project-memory-version svg,
+.project-memory-usage svg,
+.project-memory-row-actions .z-badge svg {
+  width: 12px;
+  height: 12px;
+}
+
+.project-memory-row-actions {
+  flex-direction: column;
+  align-items: flex-end;
+  gap: var(--openbot-space-1);
+}
+
+.project-memory-footer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--openbot-space-2);
+  margin-top: var(--openbot-space-2);
+}
+
+/* Live Product Model: per scope, what runs now next to what must run. */
+.project-memory-model {
+  display: flex;
+  flex-direction: column;
+  gap: var(--openbot-space-4);
+}
+
+.project-memory-scope {
+  display: flex;
+  flex-direction: column;
+  gap: var(--openbot-space-2);
+}
+
+.project-memory-scope-columns {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--openbot-space-2);
+  align-items: start;
+}
+
+.project-memory-aspect {
+  display: block;
+  padding: var(--openbot-space-2) var(--openbot-space-3) 0;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+}
+
+.project-memory-scope-columns .project-memory-row-actions {
+  display: none;
+}
+
+/* Detail. */
+.project-memory-detail {
+  display: flex;
+  flex-direction: column;
+  gap: var(--openbot-space-4);
+}
+
+.project-memory-detail-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--openbot-space-2);
+}
+
+.project-memory-detail-head {
+  display: flex;
+  flex-direction: column;
+  gap: var(--openbot-space-1-5);
+}
+
+.project-memory-body,
+.project-memory-source-text {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.project-memory-body {
+  padding: var(--openbot-space-3);
+  border-radius: var(--openbot-radius-card);
+  background: var(--openbot-bg-grouped);
+}
+
+.project-memory-source-text {
+  display: -webkit-box;
+  -webkit-line-clamp: 4;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+
+.project-memory-facts {
+  display: grid;
+  grid-template-columns: max-content 1fr;
+  gap: var(--openbot-space-1) var(--openbot-space-3);
+  margin: 0;
+  font-size: var(--openbot-text-md);
+}
+
+.project-memory-facts dt {
+  color: var(--openbot-text-muted);
+}
+
+.project-memory-facts dd {
+  margin: 0;
+}
+
+.project-memory-relation {
+  color: var(--openbot-accent-text);
+  font-family: var(--openbot-font-mono);
+  font-size: var(--openbot-text-sm);
+}
+
+.settings-modal-row[data-selected] {
+  background: var(--openbot-bg-control-active);
+}
+
+.project-memory-dialog-row {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--openbot-space-3);
+}
+
+.project-memory-dialog-footer {
+  display: flex;
+  justify-content: flex-end;
+  gap: var(--openbot-space-2);
+  border-top: 1px solid var(--openbot-border);
+  padding: var(--openbot-space-4);
+}
+
+@media (max-width: 640px) {
+  .project-memory-filters {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .project-memory-scope-columns,
+  .project-memory-dialog-row {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .project-memory-row-actions {
+    display: none;
+  }
+}
+
+/* A middle dot between joined values, kept out of the translated text. */
+.project-memory-dot::before {
+  content: "·";
+  margin-inline: var(--openbot-space-1);
+  color: var(--openbot-text-muted);
+}
+
+.project-memory-dot-after::after {
+  content: "·";
+  margin-inline: var(--openbot-space-1);
+  color: var(--openbot-text-muted);
+}
+
+fieldset.project-memory-states,
+fieldset.project-memory-views {
+  margin: 0;
+  border: 0;
+  padding: 0;
+  min-width: 0;
+}
+
+fieldset.project-memory-views {
+  padding-inline-start: var(--openbot-space-1);
+  border-inline-start: 1px solid var(--openbot-border-strong);
+}

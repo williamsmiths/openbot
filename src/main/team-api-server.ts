@@ -205,6 +205,7 @@ import { MCP_ACCESS_CAPABILITY } from "@openbot/contracts/team-protocol/mcp-acce
 import { MCP_MANY_SERVERS_CAPABILITY } from "@openbot/contracts/team-protocol/mcp-many-servers-v1";
 import { MESSAGE_PINS_CAPABILITY } from "@openbot/contracts/team-protocol/message-pins-v1";
 import { type OptionalTeamEvent, optionalTeamEvent } from "@openbot/contracts/team-protocol/optional-events";
+import { PROJECT_MEMORY_CAPABILITY } from "@openbot/contracts/team-protocol/project-memory-v1";
 import { PROVIDER_ACCOUNT_KEYS_CAPABILITY } from "@openbot/contracts/team-protocol/provider-account-keys-v1";
 import { PROVIDER_ACCOUNT_MODELS_CAPABILITY } from "@openbot/contracts/team-protocol/provider-account-models-v1";
 import { PROVIDER_ACCOUNT_POOL_CAPABILITY } from "@openbot/contracts/team-protocol/provider-account-pool-v1";
@@ -384,6 +385,7 @@ import { routeModelVisibility } from "./team-api/route-model-visibility";
 import { routeOnePasswordConnector } from "./team-api/route-onepassword-connector";
 import { routePasswordManagers } from "./team-api/route-password-managers";
 import { routePendingApproval } from "./team-api/route-pending-approval";
+import { routeProjectMemory } from "./team-api/route-project-memory";
 import { routePromptCacheTtl } from "./team-api/route-prompt-cache-ttl";
 import {
   routeProviderAccountKeys,
@@ -1203,6 +1205,7 @@ export class TeamApiServer {
       if ((await routeMachineResources(context, this.#options.machine, this.#options.machineDetails)) === "handled")
         return;
       if ((await routeKongGithub(context, this.#options.kongGithub)) === "handled") return;
+      if ((await routeProjectMemory(context, this.#options.projectMemory)) === "handled") return;
       if ((await routeBackgroundProcesses(context, this.#options.backgroundProcesses, hidden)) === "handled") return;
       if ((await routeHostedSites(context, this.#options.hostedSites)) === "handled") return;
       if ((await routeAgentAdmin(context, this.#options.admin, hidden)) === "handled") return;
@@ -2603,6 +2606,7 @@ export class TeamApiServer {
           if (capability === MACHINE_RESOURCES_CAPABILITY) return this.#options.machine !== undefined;
           if (capability === MACHINE_DETAILS_CAPABILITY) return this.#options.machineDetails !== undefined;
           if (capability === KONG_GITHUB_CAPABILITY) return this.#options.kongGithub?.available() === true;
+          if (capability === PROJECT_MEMORY_CAPABILITY) return this.#options.projectMemory?.available() === true;
           if (capability === BACKGROUND_PROCESSES_CAPABILITY) return this.#options.backgroundProcesses !== undefined;
           // The routes use the agent operations, which every host has. A channel owner also needs `channel-chats-v1`.
           if (capability === ROUTINES_ONCE_CAPABILITY) return true;

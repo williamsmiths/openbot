@@ -102,6 +102,17 @@ import {
   MODEL_VISIBILITY_ROUTES,
 } from "@openbot/contracts/team-protocol/model-visibility-v1";
 import {
+  decodeProjectMemoryDetail,
+  decodeProjectMemoryList,
+  decodeProjectMemoryWrite,
+  PROJECT_MEMORY_CAPABILITY,
+  PROJECT_MEMORY_ROUTES,
+  parseProjectMemoryChange,
+  parseProjectMemoryId,
+  parseProjectMemoryQuery,
+  projectMemoryChangeRequest,
+} from "@openbot/contracts/team-protocol/project-memory-v1";
+import {
   PROMPT_CACHE_TTL_CAPABILITY,
   PROMPT_CACHE_TTL_ROUTES,
 } from "@openbot/contracts/team-protocol/prompt-cache-ttl-v1";
@@ -119,6 +130,7 @@ import type { HostTurnLimitsPreferenceStore } from "../host-turn-limits-preferen
 import type { MachineAlertMonitor } from "../machine-alerts";
 import type { MemoryReviewPreferenceStore } from "../memory-review-preference-store";
 import type { ModelVisibility } from "../model-visibility";
+import type { ProjectMemoryCall, ProjectMemoryProxy } from "../project-memory";
 import type { PromptCacheTtlPreferenceStore } from "../prompt-cache-ttl-preference-store";
 import { acceptEmpty, decodeHostReleaseStatusFromHost, type ResponseDecoder } from "../remote-host-decoding";
 import type { RemoteRequestInit } from "../remote-server-client";
@@ -161,6 +173,8 @@ interface HostAdminIpcDependencies {
   modelVisibility: Pick<ModelVisibility, "settings" | "set">;
   agentAccess: Pick<AgentAccessStore, "levels" | "set">;
   serverAudit: Pick<ServerAuditStore, "read">;
+  /** The harness owner socket of this computer (`project-memory-v1`). */
+  projectMemory: Pick<ProjectMemoryProxy, "available" | "call">;
   /** The server ID of this computer's host, when it has one. Roles are stored by it. */
   localServerId: () => string | undefined;
   localAgentIds: () => string[];
@@ -191,6 +205,7 @@ export function hostAdminIpcHandlers({
   modelVisibility,
   agentAccess,
   serverAudit,
+  projectMemory,
   localServerId,
   localAgentIds,
   localOwner,
@@ -555,8 +570,42 @@ export function hostAdminIpcHandlers({
           );
         },
       }),
+      listProjectMemory: scopedHandler(parseProjectMemoryQuery, {
+        local: async (query) => decodeProjectMemoryList(await localProjectMemory({ op: "list", filter: { ...query } })),
+        remote: (query, serverId) =>
+          remoteProjectMemory(serverId, PROJECT_MEMORY_ROUTES.list, query, decodeProjectMemoryList),
+      }),
+      getProjectMemory: scopedHandler(parseProjectMemoryId, {
+        local: async (id) => decodeProjectMemoryDetail(await localProjectMemory({ op: "detail", id })),
+        remote: (id, serverId) =>
+          remoteProjectMemory(serverId, PROJECT_MEMORY_ROUTES.detail, { id }, decodeProjectMemoryDetail),
+      }),
+      changeProjectMemory: scopedHandler(parseProjectMemoryChange, {
+        local: async (change) => decodeProjectMemoryWrite(await localProjectMemory(change)),
+        remote: (change, serverId) => {
+          const { route, body } = projectMemoryChangeRequest(change);
+          return remoteProjectMemory(serverId, route, body, decodeProjectMemoryWrite);
+        },
+      }),
     },
   };
+
+  /** This computer is the host: the user of this computer owns it, so it may reach the harness. */
+  function localProjectMemory(call: ProjectMemoryCall) {
+    if (!projectMemory.available()) throw new Error(sourceText("error.team.projectMemoryUnsupported"));
+    return runCauseEffect(projectMemory.call(call));
+  }
+
+  function remoteProjectMemory<T>(
+    serverId: string,
+    route: string,
+    body: unknown,
+    decode: (value: unknown) => T,
+  ): Promise<T> {
+    if (!remoteServers.supportsCapability(serverId, PROJECT_MEMORY_CAPABILITY))
+      throw new Error(sourceText("error.team.projectMemoryUnsupported"));
+    return runCauseEffect(remoteServers.request(serverId, route, decode, { method: "POST", body }));
+  }
 }
 
 function wireIdentity(input: UpdateHostIdentityInput) {
