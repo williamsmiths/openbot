@@ -36,6 +36,8 @@ export interface AccountUsageWindowRow {
    * other model (`api`). Absent for other providers, and for a model limit that the app adds.
    */
   cursorSlot?: CursorUsageSlot;
+  /** A model that a plan limit holds, which the app adds: `label` is the model's name. */
+  modelLimit?: true;
 }
 
 export type CursorUsageSlot = "total" | "auto" | "api";
@@ -105,6 +107,50 @@ export function accountUsageProviderRows(
       agentProviderDescriptor(left.provider).pickerOrder - agentProviderDescriptor(right.provider).pickerOrder ||
       accountOrder(left) - accountOrder(right),
   );
+}
+
+/** A model that a plan limit holds on one provider account. */
+export interface HeldUsageModel {
+  provider: string;
+  /** Absent means the provider's own sign-in. */
+  providerAccountId?: string | undefined;
+  /** The model's name as the model list shows it. */
+  name: string;
+  /** Unix seconds, or null while the provider has not said. */
+  resetsAt: number | null;
+}
+
+/**
+ * The rows with a used-up line for each model that a plan limit holds. A limit of one model, such as
+ * a separate weekly limit, is not in the account's windows, which then show usage left. The used-up
+ * model stops work first, so the ring and the chip show it, as for a used-up Cursor window.
+ */
+export function withHeldModelWindows(
+  rows: readonly AccountUsageProviderRow[],
+  held: readonly HeldUsageModel[],
+  text: UsageText = currentText(),
+): AccountUsageProviderRow[] {
+  return rows.map((row) => {
+    const account = row.accountId ?? DEFAULT_PROVIDER_ACCOUNT_ID;
+    const windows = held
+      .filter(
+        (limit) =>
+          limit.provider === row.provider && (limit.providerAccountId ?? DEFAULT_PROVIDER_ACCOUNT_ID) === account,
+      )
+      .map(
+        (limit): AccountUsageWindowRow => ({
+          label: limit.name,
+          remainingPercent: 0,
+          tone: usageTone(0),
+          resetsAt: limit.resetsAt,
+          resetsAtLabel: formatUsageReset(limit.resetsAt, text),
+          modelLimit: true,
+        }),
+      );
+    return windows.length
+      ? { ...row, windows: [...row.windows, ...windows], ringWindows: windows, remainingPercent: 0, tone: usageTone(0) }
+      : row;
+  });
 }
 
 function usageRowKey(provider: AgentProviderId, accountId: string | null): string {

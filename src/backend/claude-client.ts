@@ -488,6 +488,11 @@ interface ThreadRuntime {
   appliedFastMode: boolean | undefined;
   /** The last reason the CLI gave for no fast mode while the setting is on, so the log says it once. */
   fastModeDisabledReason: string | null;
+  /**
+   * The reset of the last rate-limit event while it is rejected, in epoch seconds. The CLI can send it
+   * when no turn is open, before the refusal that it explains.
+   */
+  rejectedResetsAt: number | null;
   input: AsyncMessageQueue;
   query: ClaudeQuery;
   activeTurn: ActiveTurn | null;
@@ -1094,7 +1099,9 @@ export class ClaudeAgentClient extends EventEmitter<ClientEvents> {
             ? null
             : { supported: supportedReasoningEfforts, defaultEffort: defaultReasoningEffort },
         );
-        sdkValues.set(id, model.value.trim() || id);
+        // `default` follows the `model` setting of the user's own CLI, which can name another model.
+        const value = model.value.trim();
+        sdkValues.set(id, value && value !== "default" ? value : id);
         return {
           model: id,
           displayName: model.displayName,
@@ -1544,6 +1551,7 @@ export class ClaudeAgentClient extends EventEmitter<ClientEvents> {
       appliedEffort,
       appliedFastMode: undefined,
       fastModeDisabledReason: null,
+      rejectedResetsAt: null,
       input,
       query: claudeQuery,
       activeTurn: null,
@@ -1899,8 +1907,9 @@ export class ClaudeAgentClient extends EventEmitter<ClientEvents> {
       const info = message.rate_limit_info;
       if (!isDynamicRecord(info)) return;
       const turn = runtime.activeTurn;
+      runtime.rejectedResetsAt = info.status === "rejected" ? claudeResetSeconds(info.resetsAt) : null;
       if (turn && info.status === "rejected") {
-        turn.usageLimit = { resetsAt: claudeResetSeconds(info.resetsAt), text: turn.usageLimit?.text ?? null };
+        turn.usageLimit = { resetsAt: runtime.rejectedResetsAt, text: turn.usageLimit?.text ?? null };
       }
       // The plan rings follow the turn, as with Codex, instead of waiting for the next reading.
       const windows = claudePushedWindows(info, this.#weeklyLimitKey);
@@ -1975,7 +1984,7 @@ export class ClaudeAgentClient extends EventEmitter<ClientEvents> {
           turn.usageLimit = null;
           turn.balanceSpent = true;
         } else if (turn.usageLimit || isPlanLimitDiagnostic(text)) {
-          turn.usageLimit = { resetsAt: turn.usageLimit?.resetsAt ?? null, text: text || null };
+          turn.usageLimit = { resetsAt: turn.usageLimit?.resetsAt ?? runtime.rejectedResetsAt, text: text || null };
           return;
         }
       }

@@ -214,7 +214,7 @@
 .usage-hud-picker-row {
   --usage-hud-tone: var(--openbot-hud-total);
   display: grid;
-  grid-template-columns: auto minmax(0, 1fr) 56px 3.2em auto;
+  grid-template-columns: auto minmax(0, 1fr) 56px minmax(5.5em, auto) auto;
   align-items: center;
   gap: var(--openbot-space-2);
   justify-content: stretch;
@@ -241,6 +241,21 @@
 }
 .usage-hud-picker-check {
   color: var(--openbot-hud-total);
+}
+.usage-hud-picker-label {
+  display: grid;
+  min-inline-size: 0;
+}
+.usage-hud-picker-detail {
+  overflow: hidden;
+  font-family: var(--openbot-font-mono);
+  font-size: var(--openbot-text-sm);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  color: color-mix(in srgb, var(--openbot-hud-text) 65%, transparent);
+}
+.usage-hud-picker-row .usage-hud-picker-detail[data-usage-tone="critical"] {
+  color: color-mix(in srgb, var(--openbot-hud-critical) 80%, var(--openbot-hud-text));
 }
 .usage-hud-picker-name {
   overflow: hidden;

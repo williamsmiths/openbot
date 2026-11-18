@@ -2,7 +2,11 @@ import { ProviderLogo } from "@openbot/brand";
 import { Button, Check, Popover } from "@openbot/ui";
 import { createMemo, createSignal, For, onCleanup, Show } from "solid-js";
 import { useText } from "../../text";
-import { type AccountUsageProviderRow, accountUsageRowLabel } from "../account/account-usage-view";
+import {
+  type AccountUsageProviderRow,
+  type AccountUsageWindowRow,
+  accountUsageRowLabel,
+} from "../account/account-usage-view";
 import { type CursorHudMachine, type UsageHudReading, usageHudReading, usageHudRowKey } from "./cursor-usage-hud-view";
 import { UsageHudSkin } from "./UsageHudSkin";
 
@@ -52,6 +56,11 @@ export function CursorUsageHud(props: {
   const [now, setNow] = createSignal(Date.now());
   const clock = window.setInterval(() => setNow(Date.now()), RESET_CLOCK_MS);
   onCleanup(() => window.clearInterval(clock));
+  /** The window that HP shows, or the model that a limit holds, with its reset. */
+  const windowDetail = (window: AccountUsageWindowRow) => {
+    const name = window.modelLimit ? t("usage.hud.modelLimit", { model: window.label }) : window.label;
+    return window.resetsAtLabel ? t("usage.hud.windowResets", { window: name, time: window.resetsAtLabel }) : name;
+  };
   const choose = (key: string) => {
     setPicked(key);
     props.onSelect?.(key);
@@ -79,7 +88,12 @@ export function CursorUsageHud(props: {
                     onClick={() => choose(item().key)}
                   >
                     <ProviderLogo provider={item().row.provider} class="usage-hud-picker-logo" />
-                    <span class="usage-hud-picker-name">{item().row.name}</span>
+                    <span class="usage-hud-picker-label">
+                      <span class="usage-hud-picker-name">{item().row.name}</span>
+                      <span class="usage-hud-picker-detail" data-usage-tone={item().reading.hp.tone}>
+                        {windowDetail(item().reading.hp)}
+                      </span>
+                    </span>
                     <span class="usage-hud-picker-bar" data-usage-tone={item().reading.hp.tone} aria-hidden="true">
                       <span
                         class="usage-hud-picker-fill"
@@ -87,7 +101,9 @@ export function CursorUsageHud(props: {
                       />
                     </span>
                     <span class="usage-hud-picker-percent" data-usage-tone={item().reading.hp.tone}>
-                      {format.percent(Math.round(item().reading.hp.remainingPercent) / 100)}
+                      {t("account.usage.window.remaining", {
+                        percent: format.percent(Math.round(item().reading.hp.remainingPercent) / 100),
+                      })}
                     </span>
                     <Show when={item().key === choice().key} fallback={<span class="usage-hud-picker-check" />}>
                       <Check class="usage-hud-picker-check" aria-hidden="true" />
