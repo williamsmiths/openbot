@@ -145,6 +145,7 @@ interface HostServiceOptions {
   machineDetails?: ForwardedApiOptions["machineDetails"];
   kongGithub?: ForwardedApiOptions["kongGithub"];
   projectMemory?: ForwardedApiOptions["projectMemory"];
+  harnessProject?: ForwardedApiOptions["harnessProject"];
   backgroundProcesses?: ForwardedApiOptions["backgroundProcesses"];
   liveVoice?: ForwardedApiOptions["liveVoice"];
   hostedSites?: ForwardedApiOptions["hostedSites"];
@@ -514,6 +515,7 @@ export class HostService extends EventEmitter<HostEvents> {
       ...(options.machineDetails === undefined ? {} : { machineDetails: options.machineDetails }),
       ...(options.kongGithub === undefined ? {} : { kongGithub: options.kongGithub }),
       ...(options.projectMemory === undefined ? {} : { projectMemory: options.projectMemory }),
+      ...(options.harnessProject === undefined ? {} : { harnessProject: options.harnessProject }),
       ...(options.backgroundProcesses === undefined ? {} : { backgroundProcesses: options.backgroundProcesses }),
       ...(options.liveVoice === undefined ? {} : { liveVoice: options.liveVoice }),
       ...(options.hostedSites === undefined ? {} : { hostedSites: options.hostedSites }),

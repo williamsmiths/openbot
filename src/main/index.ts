@@ -793,6 +793,7 @@ function registerIpcHandlers({
   mcpAccess,
   serverAudit,
   projectMemory,
+  harnessProject,
   teamStore,
   serverTimezone,
   hostTurnLimits,
@@ -1052,6 +1053,16 @@ function registerIpcHandlers({
       agentAccess,
       serverAudit,
       projectMemory,
+      harnessProject,
+      chooseFolder: async () => {
+        const parent = getDialogParent();
+        const options = {
+          title: language.translate("dialog.chooseProjectFolder"),
+          properties: ["openDirectory" as const, "createDirectory" as const],
+        };
+        const result = await (parent ? dialog.showOpenDialog(parent, options) : dialog.showOpenDialog(options));
+        return result.canceled ? null : (result.filePaths[0] ?? null);
+      },
       localServerId: () => teamStore.getIdentity()?.serverId,
       localAgentIds: () => service.listAgents().map((agent) => agent.id),
       localOwner: () => {

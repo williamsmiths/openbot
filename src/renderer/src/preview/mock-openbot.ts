@@ -237,6 +237,7 @@ import { createMockBrowser, type MockBrowserOptions } from "./mock-browser";
 import { createMockChannels, type MockChannelSeed } from "./mock-channels";
 import { createMockEvents } from "./mock-events";
 import { createMockGitHubConnector } from "./mock-github-connector";
+import { createMockHarnessProject } from "./mock-harness-project";
 import { createMockHostPersonality } from "./mock-host-personality";
 import { createMockHostTimezone } from "./mock-host-timezone";
 import { createMockHostTurnLimits } from "./mock-host-turn-limits";
@@ -3817,6 +3818,10 @@ export function createMockOpenBot(options: MockOpenBotOptions = {}): MockOpenBot
       listProjectMemory: async (query) => mockProjectMemoryList(query),
       getProjectMemory: async (id) => mockProjectMemoryDetail(id),
       changeProjectMemory: async (change) => mockProjectMemoryChange(change),
+      ...createMockHarnessProject(
+        () => agents.map((agent) => agent.id),
+        async () => (await mockChannels.listChannels()).map((channel) => channel.id),
+      ),
     },
     storage: createMockStorage(() => emitAgentEvent({ type: "library-folders-changed" })),
     agentImport: {

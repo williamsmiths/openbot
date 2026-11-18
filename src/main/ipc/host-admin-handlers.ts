@@ -76,6 +76,17 @@ import {
   decodeClaudeUserSetupResponse,
 } from "@openbot/contracts/team-protocol/claude-user-setup-v1";
 import type { TeamCurrentCapability } from "@openbot/contracts/team-protocol/current";
+import {
+  decodeHarnessProjectInspection,
+  decodeHarnessProjectRegistration,
+  decodeHarnessProjectState,
+  HARNESS_PROJECT_CAPABILITY,
+  HARNESS_PROJECT_ROUTES,
+  harnessProjectInputBody,
+  harnessProjectRegisterBody,
+  parseHarnessProjectInput,
+  parseHarnessProjectRegisterInput,
+} from "@openbot/contracts/team-protocol/harness-project-v1";
 import { HOST_ADMIN_CAPABILITY, HOST_ADMIN_ROUTES } from "@openbot/contracts/team-protocol/host-admin-v1";
 import {
   HOST_KEY_ROTATION_CAPABILITY,
@@ -125,6 +136,7 @@ import type { AgentMemoryLimitSetting } from "../agent-memory-limit-preference-s
 import type { BrowsingMemoryPreferenceStore } from "../browsing-memory-preference-store";
 import type { ClaudeCompactWindowControl } from "../claude-compact-window-preference-store";
 import type { ClaudeUserSetupControl } from "../claude-user-setup-preference-store";
+import type { HarnessProjectService } from "../harness-project";
 import type { HostService } from "../host-service";
 import type { HostTurnLimitsPreferenceStore } from "../host-turn-limits-preference-store";
 import type { MachineAlertMonitor } from "../machine-alerts";
@@ -139,7 +151,7 @@ import { parseServerPersonality, type ServerPersonalityPreferenceStore } from ".
 import { parseServerTimezone, type ServerTimezonePreferenceStore } from "../server-timezone-preference-store";
 import type { SkillLearningPreferenceStore } from "../skill-learning-preference-store";
 import { parseAgentMemoryLimitPreference, parseHostUpdateSettings, parseMemoryReviewPreference } from "./app-inputs";
-import type { IpcGroupHandlers } from "./define-ipc-group";
+import { handler, type IpcGroupHandlers } from "./define-ipc-group";
 import { scopedHandler, scopedQueryHandler } from "./scoped-handler";
 import { parseHostIdentity } from "./server-inputs";
 import { withLocalHostSummary } from "./team-handlers";
@@ -175,12 +187,19 @@ interface HostAdminIpcDependencies {
   serverAudit: Pick<ServerAuditStore, "read">;
   /** The harness owner socket of this computer (`project-memory-v1`). */
   projectMemory: Pick<ProjectMemoryProxy, "available" | "call">;
+  /** V5 projects through the harness Owner tool of this computer (`harness-project-v1`). */
+  harnessProject: Pick<HarnessProjectService, "available" | "state" | "inspect" | "register">;
+  /** The native folder picker of this computer; null when the user cancels. */
+  chooseFolder: () => Promise<string | null>;
   /** The server ID of this computer's host, when it has one. Roles are stored by it. */
   localServerId: () => string | undefined;
   localAgentIds: () => string[];
   /** The owner member of this computer's host, who makes each local change, for the audit log. */
   localOwner: () => ServerAuditName | null;
 }
+
+/** The client wait for `harness-project-v1` register: the host tool timeout plus a margin. */
+const REGISTER_TIMEOUT_MS = 11 * 60_000;
 
 // The user of this computer owns its server, so the roles give them every agent.
 export const LOCAL_OWNER = { id: "local-owner", role: "owner" } as const;
@@ -206,6 +225,8 @@ export function hostAdminIpcHandlers({
   agentAccess,
   serverAudit,
   projectMemory,
+  harnessProject,
+  chooseFolder,
   localServerId,
   localAgentIds,
   localOwner,
@@ -587,6 +608,32 @@ export function hostAdminIpcHandlers({
           return remoteProjectMemory(serverId, route, body, decodeProjectMemoryWrite);
         },
       }),
+      // The local host answers `available: false` without the harness, so the dialog hides V5 Team.
+      getHarnessProjects: scopedQueryHandler({
+        local: () => runCauseEffect(harnessProject.state()),
+        remote: (serverId) => remoteHarness(serverId, HARNESS_PROJECT_ROUTES.state, {}, decodeHarnessProjectState),
+      }),
+      inspectHarnessProject: scopedHandler(parseHarnessProjectInput, {
+        local: (input) => runCauseEffect(harnessProject.inspect(input)),
+        remote: (input, serverId) =>
+          remoteHarness(
+            serverId,
+            HARNESS_PROJECT_ROUTES.inspect,
+            harnessProjectInputBody(input),
+            decodeHarnessProjectInspection,
+          ),
+      }),
+      registerHarnessProject: scopedHandler(parseHarnessProjectRegisterInput, {
+        local: (input) => runCauseEffect(harnessProject.register(input)),
+        remote: (input, serverId) =>
+          remoteHarness(
+            serverId,
+            HARNESS_PROJECT_ROUTES.register,
+            harnessProjectRegisterBody(input),
+            decodeHarnessProjectRegistration,
+          ),
+      }),
+      chooseHarnessFolder: handler(() => chooseFolder()),
     },
   };
 
@@ -594,6 +641,17 @@ export function hostAdminIpcHandlers({
   function localProjectMemory(call: ProjectMemoryCall) {
     if (!projectMemory.available()) throw new Error(sourceText("error.team.projectMemoryUnsupported"));
     return runCauseEffect(projectMemory.call(call));
+  }
+
+  function remoteHarness<T>(serverId: string, route: string, body: unknown, decode: (value: unknown) => T): Promise<T> {
+    if (!remoteServers.supportsCapability(serverId, HARNESS_PROJECT_CAPABILITY))
+      throw new Error(sourceText("error.team.harnessProjectUnsupported"));
+    // Register runs the harness tool, which the host allows 10 minutes; a shorter client wait would
+    // end the request while the tool still works (REV-CP-001 F-10).
+    const timeoutMs = route === HARNESS_PROJECT_ROUTES.register ? REGISTER_TIMEOUT_MS : undefined;
+    return runCauseEffect(
+      remoteServers.request(serverId, route, decode, { method: "POST", body, ...(timeoutMs ? { timeoutMs } : {}) }),
+    );
   }
 
   function remoteProjectMemory<T>(

@@ -89,6 +89,7 @@ import { DISCORD_ACCESS_CAPABILITY } from "./discord-access-v1";
 import { EVENTS_CAPABILITY } from "./events-v1";
 import { FOCUS_USE_CAPABILITY } from "./focus-use-v1";
 import { GITHUB_SKILLS_CAPABILITY } from "./github-skills-v1";
+import { HARNESS_PROJECT_CAPABILITY } from "./harness-project-v1";
 import { HERMES_IMPORT_CAPABILITY } from "./hermes-import-v1";
 import { TEAM_HISTORY_EXTENT_CAPABILITY } from "./history-extent-v1";
 import { HOST_ADMIN_CAPABILITY } from "./host-admin-v1";
@@ -661,6 +662,7 @@ export const TEAM_CURRENT_CAPABILITIES = [
   MACHINE_DETAILS_CAPABILITY,
   KONG_GITHUB_CAPABILITY,
   PROJECT_MEMORY_CAPABILITY,
+  HARNESS_PROJECT_CAPABILITY,
   PROVIDER_USAGE_TERTIARY_CAPABILITY,
   TEAM_AGENT_LANE_TURNS_CAPABILITY,
 ] as const;
@@ -782,6 +784,7 @@ export const TEAM_BOOTSTRAP_CAPABILITIES = TEAM_CURRENT_CAPABILITIES.filter(
     capability !== MACHINE_DETAILS_CAPABILITY &&
     capability !== KONG_GITHUB_CAPABILITY &&
     capability !== PROJECT_MEMORY_CAPABILITY &&
+    capability !== HARNESS_PROJECT_CAPABILITY &&
     capability !== PROVIDER_USAGE_TERTIARY_CAPABILITY &&
     capability !== TEAM_AGENT_LANE_TURNS_CAPABILITY &&
     capability !== PROMPT_CACHE_TTL_CAPABILITY &&
@@ -1014,6 +1017,7 @@ export const TEAM_PROTOCOL_V9_ONLY_CAPABILITIES: ReadonlySet<string> = new Set<T
   MACHINE_DETAILS_CAPABILITY,
   KONG_GITHUB_CAPABILITY,
   PROJECT_MEMORY_CAPABILITY,
+  HARNESS_PROJECT_CAPABILITY,
   PROVIDER_USAGE_TERTIARY_CAPABILITY,
   TEAM_AGENT_LANE_TURNS_CAPABILITY,
 ]);
@@ -1093,6 +1097,7 @@ export function legacyTeamCapabilities(capabilities: readonly string[]): string[
       capability !== MACHINE_DETAILS_CAPABILITY &&
       capability !== KONG_GITHUB_CAPABILITY &&
       capability !== PROJECT_MEMORY_CAPABILITY &&
+      capability !== HARNESS_PROJECT_CAPABILITY &&
       capability !== PROVIDER_USAGE_TERTIARY_CAPABILITY &&
       capability !== TEAM_AGENT_LANE_TURNS_CAPABILITY &&
       capability !== PROMPT_CACHE_TTL_CAPABILITY &&

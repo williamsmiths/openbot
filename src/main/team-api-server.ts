@@ -184,6 +184,7 @@ import { CUSTOM_PROVIDER_EDIT_CAPABILITY } from "@openbot/contracts/team-protoco
 import { CUSTOM_PROVIDER_HARNESS_CAPABILITY } from "@openbot/contracts/team-protocol/custom-provider-harness-v1";
 import { FOCUS_USE_INTERVAL_MS } from "@openbot/contracts/team-protocol/focus-use-v1";
 import { GITHUB_SKILLS_CAPABILITY } from "@openbot/contracts/team-protocol/github-skills-v1";
+import { HARNESS_PROJECT_CAPABILITY } from "@openbot/contracts/team-protocol/harness-project-v1";
 import { HERMES_IMPORT_CAPABILITY } from "@openbot/contracts/team-protocol/hermes-import-v1";
 import { HOST_PERSONALITY_CAPABILITY } from "@openbot/contracts/team-protocol/host-personality-v1";
 import {
@@ -357,6 +358,7 @@ import { routeEvents } from "./team-api/route-events";
 import { routeFiles } from "./team-api/route-files";
 import { routeFocusUse } from "./team-api/route-focus-use";
 import { routeGithubSkills } from "./team-api/route-github-skills";
+import { routeHarnessProject } from "./team-api/route-harness-project";
 import { routeHermesImport } from "./team-api/route-hermes-import";
 import { routeHostAdmin } from "./team-api/route-host-admin";
 import { routeHostKeyRotation } from "./team-api/route-host-key-rotation";
@@ -1206,6 +1208,7 @@ export class TeamApiServer {
         return;
       if ((await routeKongGithub(context, this.#options.kongGithub)) === "handled") return;
       if ((await routeProjectMemory(context, this.#options.projectMemory)) === "handled") return;
+      if ((await routeHarnessProject(context, this.#options.harnessProject)) === "handled") return;
       if ((await routeBackgroundProcesses(context, this.#options.backgroundProcesses, hidden)) === "handled") return;
       if ((await routeHostedSites(context, this.#options.hostedSites)) === "handled") return;
       if ((await routeAgentAdmin(context, this.#options.admin, hidden)) === "handled") return;
@@ -2607,6 +2610,7 @@ export class TeamApiServer {
           if (capability === MACHINE_DETAILS_CAPABILITY) return this.#options.machineDetails !== undefined;
           if (capability === KONG_GITHUB_CAPABILITY) return this.#options.kongGithub?.available() === true;
           if (capability === PROJECT_MEMORY_CAPABILITY) return this.#options.projectMemory?.available() === true;
+          if (capability === HARNESS_PROJECT_CAPABILITY) return this.#options.harnessProject?.available() === true;
           if (capability === BACKGROUND_PROCESSES_CAPABILITY) return this.#options.backgroundProcesses !== undefined;
           // The routes use the agent operations, which every host has. A channel owner also needs `channel-chats-v1`.
           if (capability === ROUTINES_ONCE_CAPABILITY) return true;

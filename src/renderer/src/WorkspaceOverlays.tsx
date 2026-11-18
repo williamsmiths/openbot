@@ -30,6 +30,7 @@ import { useAuth } from "./features/account/account-context";
 import { useAgents } from "./features/agents/agents-context";
 import { desktopBrowserProfileCalls } from "./features/browser/browser-profiles-port";
 import { createBrowserProfilesStore } from "./features/browser/stores/browser-profiles-store";
+import { desktopChannelProjectPort } from "./features/channels/channel-project-port";
 import { useConnectors } from "./features/connectors/connectors-context";
 import { appendDraftText, EMPTY_DRAFT } from "./features/conversation/composer-draft";
 import { useConversationController } from "./features/conversation/conversation-controller-context";
@@ -114,6 +115,8 @@ interface AccountProps {
  */
 export function WorkspaceOverlays(props: AccountProps) {
   const { skillsMarketplaceOpen } = useSettings();
+  // New channel > V5 Team on the active server's host (`harness-project-v1`).
+  const channelProject = desktopChannelProjectPort(useServers());
   const connectors = useConnectors();
   /* The overlays mount with the app. A first read that failed then must not hide a connector for
      good, and a sign-in can change outside this window, so the Marketplace reads them again when it opens. */
@@ -135,7 +138,7 @@ export function WorkspaceOverlays(props: AccountProps) {
       <AppSettings account={props.account} />
       <GlobalMessageSearch />
       <RemoteDesktop />
-      <ChannelCreateOverlay />
+      <ChannelCreateOverlay project={channelProject} />
     </>
   );
 }

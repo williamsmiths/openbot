@@ -103,6 +103,11 @@ import {
   decodeWebhookTestResult,
 } from "@openbot/contracts/ipc-events";
 import {
+  decodeHarnessProjectInspection,
+  decodeHarnessProjectRegistration,
+  decodeHarnessProjectState,
+} from "@openbot/contracts/team-protocol/harness-project-v1";
+import {
   decodeProjectMemoryDetail,
   decodeProjectMemoryList,
   decodeProjectMemoryWrite,
@@ -1315,6 +1320,10 @@ const openbotApi: OpenBotDesktopApi = {
     listProjectMemory: decodeProjectMemoryList,
     getProjectMemory: decodeProjectMemoryDetail,
     changeProjectMemory: decodeProjectMemoryWrite,
+    getHarnessProjects: decodeHarnessProjectState,
+    inspectHarnessProject: decodeHarnessProjectInspection,
+    registerHarnessProject: decodeHarnessProjectRegistration,
+    chooseHarnessFolder: decodeNullablePath,
   }),
   agentImport: bridgeGroup(IPC_ENDPOINTS.agentImport, {
     choose: decodeAgentImportPreview,

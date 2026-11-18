@@ -30,6 +30,7 @@ import { CUSTOM_PROVIDER_EDIT_ROUTES } from "@openbot/contracts/team-protocol/cu
 import { CUSTOM_PROVIDER_HARNESS_ROUTES } from "@openbot/contracts/team-protocol/custom-provider-harness-v1";
 import { DISCORD_ACCESS_ROUTES } from "@openbot/contracts/team-protocol/discord-access-v1";
 import { FOCUS_USE_ROUTES } from "@openbot/contracts/team-protocol/focus-use-v1";
+import { HARNESS_PROJECT_ROUTES } from "@openbot/contracts/team-protocol/harness-project-v1";
 import { HOST_MEMBER_UPDATE_ROUTES } from "@openbot/contracts/team-protocol/host-member-update-v1";
 import { HOST_PERSONALITY_ROUTES } from "@openbot/contracts/team-protocol/host-personality-v1";
 import { HOST_RELEASE_ROUTES } from "@openbot/contracts/team-protocol/host-release-v1";
@@ -147,6 +148,8 @@ const PASSIVE_ROUTES: ReadonlySet<string> = new Set([
   KONG_GITHUB_ROUTES.ask,
   PROJECT_MEMORY_ROUTES.list,
   PROJECT_MEMORY_ROUTES.detail,
+  HARNESS_PROJECT_ROUTES.state,
+  HARNESS_PROJECT_ROUTES.inspect,
   PROVIDER_USAGE_TERTIARY_ROUTES.list,
   BACKGROUND_PROCESSES_ROUTES.list,
   AGENT_WAITS_ROUTES.list,

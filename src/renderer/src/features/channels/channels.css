@@ -460,3 +460,158 @@
 .channel-wait-note + .channel-paused-tasks {
   margin-top: 0;
 }
+
+/* New channel > V5 Team (harness-project-v1). Same inset and type scale as the plain fields. */
+.channel-create-form .channel-create-kind,
+.channel-create-form .channel-project-body > .channel-project-tabs,
+.channel-create-form .channel-project-folder,
+.channel-create-form .channel-project-repos > *:not(legend) {
+  margin-inline: var(--channel-dialog-inset);
+}
+.channel-create-form .channel-project-tabs [role="tablist"] {
+  width: 100%;
+}
+.channel-create-form .channel-project-tabs [role="tab"] {
+  flex: 1;
+  justify-content: center;
+  gap: var(--openbot-space-2);
+}
+.channel-create-form .channel-project-tabs [role="tab"] svg {
+  width: var(--openbot-space-4);
+  height: var(--openbot-space-4);
+}
+.channel-project-body {
+  display: flex;
+  flex-direction: column;
+  gap: var(--openbot-space-4);
+  min-height: 0;
+  overflow-y: auto;
+}
+.channel-project-folder {
+  border: none;
+  margin: 0;
+  padding: 0;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: var(--openbot-space-2);
+}
+.channel-create-form :is(.channel-project-folder, .channel-project-repos, .channel-project-team) legend {
+  display: flex;
+  align-items: center;
+  gap: var(--openbot-space-2);
+  margin-bottom: var(--openbot-space-2);
+  padding: 0;
+  color: var(--openbot-text-secondary);
+  font-size: var(--openbot-text-sm);
+  font-weight: var(--openbot-weight-medium);
+  line-height: var(--openbot-leading-sm);
+}
+.channel-project-folder-row {
+  display: flex;
+  gap: var(--openbot-space-2);
+  min-width: 0;
+}
+.channel-project-folder-row > :first-child {
+  flex: 1;
+  min-width: 0;
+}
+.channel-project-folder-row input {
+  font-family: var(--openbot-font-mono, ui-monospace, monospace);
+  font-size: var(--openbot-text-sm);
+}
+.channel-project-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--openbot-space-2);
+  min-height: var(--openbot-space-6);
+}
+.channel-project-chips:empty {
+  display: none;
+}
+.channel-project-chip-trigger {
+  display: inline-flex;
+  border-radius: var(--openbot-radius-full, 999px);
+}
+.channel-project-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--openbot-space-1);
+  white-space: nowrap;
+}
+.channel-project-chip svg {
+  width: var(--openbot-space-3);
+  height: var(--openbot-space-3);
+  flex-shrink: 0;
+}
+.channel-project-spin {
+  animation: channel-project-spin 900ms linear infinite;
+}
+@keyframes channel-project-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .channel-project-spin {
+    animation: none;
+  }
+}
+.channel-create-form .channel-project-repos legend,
+.channel-create-form .channel-project-team legend {
+  margin-inline: var(--channel-dialog-inset);
+}
+.channel-project-repo-list {
+  display: flex;
+  flex-direction: column;
+  border: 1px solid var(--openbot-border);
+  border-radius: var(--openbot-radius-md);
+  overflow: hidden;
+}
+.channel-project-repo {
+  display: flex;
+  align-items: center;
+  gap: var(--openbot-space-2);
+  min-height: var(--openbot-control-lg);
+  padding: var(--openbot-space-1) var(--openbot-space-3);
+  cursor: pointer;
+  transition: background-color var(--openbot-duration-normal) var(--openbot-ease-out);
+}
+.channel-project-repo + .channel-project-repo {
+  border-top: 1px solid var(--openbot-border);
+}
+.channel-project-repo:hover {
+  background: var(--openbot-bg-control-hover);
+}
+.channel-project-repo:has(.ui-checkbox-input:checked) {
+  background: var(--openbot-accent-soft);
+}
+.channel-project-repo-icon {
+  width: var(--openbot-space-4);
+  height: var(--openbot-space-4);
+  color: var(--openbot-text-muted);
+  flex-shrink: 0;
+}
+.channel-project-repo-name {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-family: var(--openbot-font-mono, ui-monospace, monospace);
+  font-size: var(--openbot-text-sm);
+}
+.channel-create-form .channel-project-lead {
+  cursor: default;
+}
+.channel-create-form .channel-project-lead:hover {
+  background: transparent;
+}
+.channel-project-lock {
+  display: inline-flex;
+  color: var(--openbot-text-muted);
+}
+.channel-project-lock svg {
+  width: var(--openbot-space-4);
+  height: var(--openbot-space-4);
+}

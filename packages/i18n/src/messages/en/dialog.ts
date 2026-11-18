@@ -3,6 +3,7 @@ import { defineMessages } from "../../message";
 export const messages = defineMessages("dialog", {
   // Native file pickers.
   "dialog.chooseSiteDirectory": "Choose a static site directory",
+  "dialog.chooseProjectFolder": "Choose the project folder",
   "dialog.chooseAgentFolder": "Choose a folder for {agent}",
   "dialog.chooseAgentExclusion": "Choose a folder that {agent} must not change",
   "dialog.chooseChatWallpaper": "Choose a chat wallpaper",

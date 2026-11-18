@@ -263,6 +263,7 @@ import { GitHubConnectorStore } from "./github-connector-store";
 import { GitHubRelay, receiveGitHubDelivery } from "./github-relay";
 import { createGitHubRest, type WorkflowGitHubDirectory, workflowGitHubDirectory } from "./github-rest";
 import { githubSkillSource } from "./github-skill-source";
+import { HarnessProjectService } from "./harness-project";
 import { hermesRoot } from "./hermes-import-reader";
 import { HermesImportService } from "./hermes-import-service";
 import { HermesInstaller } from "./hermes-installer";
@@ -753,6 +754,8 @@ export interface ApplicationServices {
   serverAudit: ServerAuditStore;
   /** `project-memory-v1`: the harness owner socket of this computer. */
   projectMemory: ProjectMemoryProxy;
+  /** `harness-project-v1`: V5 projects through the harness Owner tool of this computer. */
+  harnessProject: HarnessProjectService;
   serverTimezone: ServerTimezonePreferenceStore;
   hostTurnLimits: HostTurnLimitsPreferenceStore;
   serverPersonality: ServerPersonalityPreferenceStore;
@@ -2885,6 +2888,8 @@ export async function createApplicationServices({
   const kongGithub = new KongCompanion();
   // `project-memory-v1`: advertised only while the harness owner socket exists.
   const projectMemory = new ProjectMemoryProxy();
+  // `harness-project-v1`: advertised only while the harness Owner tool, leads, kch and socket exist.
+  const harnessProject = new HarnessProjectService();
   teardown.push(TEARDOWN_ORDER.machineAlerts, "the machine monitor", () => machineDetails.close());
   ingressHostId = () => teamStore.getIdentity()?.serverId ?? null;
   signalIngress.reconnect();
@@ -3397,6 +3402,7 @@ export async function createApplicationServices({
     machineDetails,
     kongGithub,
     projectMemory,
+    harnessProject,
     // Present, so the host advertises `background-processes-v1`. The routes are admin-only. A Windows
     // host answers a null list, as this computer does there.
     backgroundProcesses: {
@@ -4618,6 +4624,7 @@ export async function createApplicationServices({
     mcpAccess,
     serverAudit,
     projectMemory,
+    harnessProject,
     serverTimezone,
     hostTurnLimits,
     serverPersonality,

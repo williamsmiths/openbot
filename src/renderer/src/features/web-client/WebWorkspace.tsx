@@ -70,6 +70,15 @@ import {
 } from "@openbot/contracts/team-protocol/current";
 import { DISCORD_ACCESS_CAPABILITY } from "@openbot/contracts/team-protocol/discord-access-v1";
 import { EVENTS_CAPABILITY } from "@openbot/contracts/team-protocol/events-v1";
+import {
+  decodeHarnessProjectInspection,
+  decodeHarnessProjectRegistration,
+  decodeHarnessProjectState,
+  HARNESS_PROJECT_CAPABILITY,
+  HARNESS_PROJECT_ROUTES,
+  harnessProjectInputBody,
+  harnessProjectRegisterBody,
+} from "@openbot/contracts/team-protocol/harness-project-v1";
 import { HOST_PERSONALITY_CAPABILITY } from "@openbot/contracts/team-protocol/host-personality-v1";
 import { HOST_RELEASE_CAPABILITY } from "@openbot/contracts/team-protocol/host-release-v1";
 import { HOST_RESTART_CAPABILITY } from "@openbot/contracts/team-protocol/host-restart-v1";
@@ -249,6 +258,7 @@ import type { ServerBrowserProfilesOptions } from "../browser/ServerBrowserProfi
 import { createBrowserProfilesStore } from "../browser/stores/browser-profiles-store";
 import { ChannelErrorNotice } from "../channels/ChannelConversationParts";
 import { createChannelConversation } from "../channels/channel-conversation";
+import type { ChannelProjectPort } from "../channels/channel-project-flow";
 import { readChannelSelection, writeChannelSelection } from "../channels/channel-selection";
 import { ChannelsControllerProvider } from "../channels/channels-context";
 import { createChannelsController } from "../channels/channels-controller";
@@ -1796,6 +1806,30 @@ function WebWorkspaceFrame(props: WebWorkspaceProps) {
   const hostServerAuditCalls: HostServerAuditCalls = {
     getAuditLog: async (serverId) =>
       runTeamEffect(getHostAuditLog(hostRequest(serverId)).pipe(Effect.mapError((error) => error.cause))),
+  };
+  /**
+   * New channel > V5 Team on a host with `harness-project-v1`, for its owner. The browser has no
+   * folder picker for the server: the owner types the path.
+   */
+  const channelProject: ChannelProjectPort = {
+    offered: () => server()?.role === "owner" && workspace.state.capabilities.includes(HARNESS_PROJECT_CAPABILITY),
+    canBrowse: () => false,
+    state: () => hostRequest()("POST", HARNESS_PROJECT_ROUTES.state, decodeHarnessProjectState, {}),
+    inspect: (input) =>
+      hostRequest()(
+        "POST",
+        HARNESS_PROJECT_ROUTES.inspect,
+        decodeHarnessProjectInspection,
+        harnessProjectInputBody(input),
+      ),
+    register: (input) =>
+      hostRequest()(
+        "POST",
+        HARNESS_PROJECT_ROUTES.register,
+        decodeHarnessProjectRegistration,
+        harnessProjectRegisterBody(input),
+      ),
+    browse: async () => null,
   };
   /** Server Settings > Project Memory on a host with `project-memory-v1`. */
   const hostProjectMemoryCalls: HostProjectMemoryCalls = {
@@ -3602,7 +3636,7 @@ function WebWorkspaceFrame(props: WebWorkspaceProps) {
                       />
                     }
                   />
-                  <ChannelCreateOverlay />
+                  <ChannelCreateOverlay project={channelProject} />
                   <GlobalSearchOverlay
                     open={searchOpen()}
                     agents={searchAgents()}

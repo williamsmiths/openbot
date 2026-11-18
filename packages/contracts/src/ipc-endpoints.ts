@@ -12,6 +12,13 @@ import type {
 } from "./ipc-agent-session-settings";
 import type { ServerAuditLog } from "./ipc-server-audit";
 import type {
+  HarnessProjectInput,
+  HarnessProjectInspection,
+  HarnessProjectRegisterInput,
+  HarnessProjectRegistration,
+  HarnessProjectState,
+} from "./team-protocol/harness-project-v1";
+import type {
   ProjectMemoryChange,
   ProjectMemoryDetail,
   ProjectMemoryList,
@@ -1488,6 +1495,16 @@ export const IPC_ENDPOINTS = {
     changeProjectMemory: scopedRequest<ProjectMemoryChange, ProjectMemoryWriteResult, "required">()(
       "host-admin:change-project-memory",
     ),
+    // A V5 project from the New channel dialog (`harness-project-v1`). Owner only.
+    getHarnessProjects: scopedQuery<HarnessProjectState, "required">()("host-admin:get-harness-projects"),
+    inspectHarnessProject: scopedRequest<HarnessProjectInput, HarnessProjectInspection, "required">()(
+      "host-admin:inspect-harness-project",
+    ),
+    registerHarnessProject: scopedRequest<HarnessProjectRegisterInput, HarnessProjectRegistration, "required">()(
+      "host-admin:register-harness-project",
+    ),
+    // The native folder picker of this computer. A joined server has no picker here: its owner types the path.
+    chooseHarnessFolder: request<undefined, string | null>()("host-admin:choose-harness-folder"),
   },
   // The built-in GitHub connection of this computer. The token stays in main; every answer is the
   // status only. The `host*` endpoints reach the connection of a joined server (`connectors-v1`): the

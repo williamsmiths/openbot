@@ -66,6 +66,7 @@ import { DISCORD_ACCESS_CODECS } from "./discord-access-v1";
 import { EVENTS_CODECS } from "./events-v1";
 import { FOCUS_USE_CODECS } from "./focus-use-v1";
 import { GITHUB_SKILLS_CODECS } from "./github-skills-v1";
+import { HARNESS_PROJECT_CODECS } from "./harness-project-v1";
 import { HERMES_IMPORT_CODECS } from "./hermes-import-v1";
 import { HOST_ADMIN_CODECS } from "./host-admin-v1";
 import { HOST_KEY_ROTATION_CODECS } from "./host-key-rotation-v1";
@@ -258,6 +259,7 @@ const CODECS: ReadonlyMap<string, OptionalRouteCodec> = new Map([
   ...MACHINE_DETAILS_CODECS,
   ...KONG_GITHUB_CODECS,
   ...PROJECT_MEMORY_CODECS,
+  ...HARNESS_PROJECT_CODECS,
   ...PROVIDER_USAGE_TERTIARY_CODECS,
   ...PROVIDER_ACCOUNTS_CODECS,
   ...PROVIDER_ACCOUNT_RELAY_CODECS,

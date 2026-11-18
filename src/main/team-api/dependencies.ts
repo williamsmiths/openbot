@@ -18,6 +18,7 @@ import type { ClaudeUserSetupControl } from "../claude-user-setup-preference-sto
 import type { CustomAgentChanges } from "../custom-agent-changes";
 import type { PeerCustomProviderChanges } from "../custom-provider-changes";
 import type { WorkflowGitHubDirectory } from "../github-rest";
+import type { HarnessProjectService } from "../harness-project";
 import type { HostEventsApi } from "../host-events-api";
 import type { HostEventsService } from "../host-events-service";
 import type { HostReleaseService } from "../host-release-service";
@@ -330,6 +331,8 @@ export type TeamApiMachine = Pick<
 export type TeamApiMachineDetails = Pick<MachineDetailsSampler, "details">;
 /** `project-memory-v1`: the harness owner socket on this machine. The routes are owner-only. */
 export type TeamApiProjectMemory = Pick<ProjectMemoryProxy, "available" | "call">;
+/** `harness-project-v1`: a V5 project from the New channel dialog. The routes are owner-only. */
+export type TeamApiHarnessProject = Pick<HarnessProjectService, "available" | "state" | "inspect" | "register">;
 /** `kong-github-v1`: the KongCowork companion on this machine. The routes are admin-only. */
 export type TeamApiKongGithub = Pick<KongCompanion, "available" | "call">;
 /**
@@ -768,6 +771,7 @@ export interface TeamApiOptions {
   machineDetails?: TeamApiMachineDetails;
   kongGithub?: TeamApiKongGithub;
   projectMemory?: TeamApiProjectMemory;
+  harnessProject?: TeamApiHarnessProject;
   backgroundProcesses?: TeamApiBackgroundProcesses;
   liveVoice?: TeamApiLiveVoice;
   hostedSites?: TeamApiHostedSites;

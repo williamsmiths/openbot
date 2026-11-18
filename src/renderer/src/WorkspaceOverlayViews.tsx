@@ -5,6 +5,7 @@ import type { ComponentProps } from "@solidjs/web";
 import { createMemo, Loading, omit, Show } from "solid-js";
 import type { AgentTemplateInstallCalls } from "./features/agent-templates/agent-templates-port";
 import { ChannelCreateDialog } from "./features/channels/ChannelCreateDialog";
+import type { ChannelProjectPort } from "./features/channels/channel-project-flow";
 import { useChannels } from "./features/channels/channels-context";
 import type { ConnectorRegistry } from "./features/connectors/connector-registry";
 import { useConversationController } from "./features/conversation/conversation-controller-context";
@@ -272,12 +273,15 @@ export function GlobalSearchOverlay(props: ComponentProps<typeof GlobalSearch>) 
   );
 }
 
-/** A new channel. Channels is the one domain both clients provide as a context. */
-export function ChannelCreateOverlay() {
+/**
+ * A new channel. Channels is the one domain both clients provide as a context. `project` is the V5
+ * project port of the client (`harness-project-v1`); without it the dialog makes plain channels only.
+ */
+export function ChannelCreateOverlay(props: { project?: ChannelProjectPort | undefined }) {
   const channels = useChannels();
   return (
     <Show when={channels.state.editing === "create"}>
-      <ChannelCreateDialog />
+      <ChannelCreateDialog project={props.project} />
     </Show>
   );
 }
