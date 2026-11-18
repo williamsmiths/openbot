@@ -41,7 +41,7 @@ interface ChannelProjectFieldsProps {
   onMode: (mode: HarnessProjectMode) => void;
   path: string;
   onPath: (path: string) => void;
-  /** Absent on a joined server: the native picker shows only this computer. */
+  /** The native picker on this computer, or the host folder browser on a joined server; absent without either. */
   onBrowse?: (() => void) | undefined;
   checking: boolean;
   inspection: HarnessProjectInspection | null;

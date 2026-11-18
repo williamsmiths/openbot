@@ -45,6 +45,7 @@ function harness(answer: HarnessProjectRegistration) {
     },
     register,
     browse: async () => null,
+    hostFolders: () => undefined,
   };
   return { port, register };
 }

@@ -1808,8 +1808,8 @@ function WebWorkspaceFrame(props: WebWorkspaceProps) {
       runTeamEffect(getHostAuditLog(hostRequest(serverId)).pipe(Effect.mapError((error) => error.cause))),
   };
   /**
-   * New channel > V5 Team on a host with `harness-project-v1`, for its owner. The browser has no
-   * folder picker for the server: the owner types the path.
+   * New channel > V5 Team on a host with `harness-project-v1`, for its owner. The owner types the
+   * path, or picks it in the folder browser of the host (`agent-folders-v1`).
    */
   const channelProject: ChannelProjectPort = {
     offered: () => server()?.role === "owner" && workspace.state.capabilities.includes(HARNESS_PROJECT_CAPABILITY),
@@ -1830,6 +1830,10 @@ function WebWorkspaceFrame(props: WebWorkspaceProps) {
         harnessProjectRegisterBody(input),
       ),
     browse: async () => null,
+    hostFolders: () => {
+      const folders = runtime.agentFolders;
+      return folders ? (agentId, path) => folders.browseAgentFolders({ agentId, path }) : undefined;
+    },
   };
   /** Server Settings > Project Memory on a host with `project-memory-v1`. */
   const hostProjectMemoryCalls: HostProjectMemoryCalls = {

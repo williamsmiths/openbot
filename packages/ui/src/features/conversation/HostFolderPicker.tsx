@@ -17,6 +17,8 @@ export interface HostFolderPick {
   agentName: string;
   /** The folder to open first. Null, or a folder that the host cannot open, opens the home folder. */
   start: string | null;
+  /** Replaces the agent title, for a folder that is not for one agent. */
+  title?: string;
 }
 
 export function HostFolderPicker(props: {
@@ -67,6 +69,7 @@ export function HostFolderPicker(props: {
   const title = () => {
     const pick = props.request;
     if (!pick) return "";
+    if (pick.title) return pick.title;
     return pick.mode === "exclude"
       ? t("dialog.chooseAgentExclusion", { agent: pick.agentName })
       : t("dialog.chooseAgentFolder", { agent: pick.agentName });

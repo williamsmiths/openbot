@@ -8,6 +8,7 @@ import type {
   HarnessProjectState,
 } from "@openbot/contracts/team-protocol/harness-project-v1";
 import type { AgentProfile } from "@openbot/ui/data";
+import type { HostFolderPick } from "@openbot/ui/features/conversation/HostFolderPicker";
 import { useText } from "@openbot/ui/text";
 import { createEffect, createSignal } from "solid-js";
 import {
@@ -67,6 +68,13 @@ export function createChannelProject(options: {
     return ids.flatMap((id) => agents.find((agent) => agent.id === id) ?? []);
   };
   const offered = () => port() !== undefined && leadIds() !== null;
+  // A joined server lists its folders through one of its agents: the Product Lead, which is always there.
+  const hostBrowse = () => {
+    const list = port()?.hostFolders();
+    const lead = leadIds()?.[0];
+    return list && lead ? (folder: string | null) => list(lead, folder) : undefined;
+  };
+  const [hostPick, setHostPick] = createSignal<HostFolderPick | null>(null);
 
   createEffect(
     () => ({ active: options.active() && offered(), name: options.name().trim(), mode: mode(), path: path().trim() }),
@@ -165,13 +173,35 @@ export function createChannelProject(options: {
       setError(null);
       setPath(next);
     },
-    canBrowse: () => port()?.canBrowse() === true,
+    canBrowse: () => port()?.canBrowse() === true || hostBrowse() !== undefined,
     browse: () => {
-      void port()
-        ?.browse()
-        .then((picked) => {
+      const current = port();
+      if (current?.canBrowse()) {
+        void current.browse().then((picked) => {
           if (picked) setPath(picked);
         });
+        return;
+      }
+      if (!hostBrowse()) return;
+      setHostPick({
+        mode: "locate",
+        agentName: "",
+        start: path().trim() || null,
+        title: t("channel.project.chooseFolder"),
+      });
+    },
+    hostPick,
+    browseHost: (folder: string | null) => {
+      const list = hostBrowse();
+      if (!list) return Promise.reject(new Error(t("agentSettings.folders.browse.failed")));
+      return list(folder);
+    },
+    finishHostPick: (picked: string | null) => {
+      setHostPick(null);
+      if (picked) {
+        setError(null);
+        setPath(picked);
+      }
     },
     checking,
     inspection,

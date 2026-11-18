@@ -473,10 +473,14 @@
 }
 .channel-create-form .channel-project-tabs [role="tab"] {
   flex: 1;
+  display: inline-flex;
+  align-items: center;
   justify-content: center;
   gap: var(--openbot-space-2);
+  min-width: 0;
 }
 .channel-create-form .channel-project-tabs [role="tab"] svg {
+  flex-shrink: 0;
   width: var(--openbot-space-4);
   height: var(--openbot-space-4);
 }

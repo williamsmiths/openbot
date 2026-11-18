@@ -3,7 +3,7 @@
 // registers it with the harness; this client makes the channel with the ordinary channel commands,
 // so a channel made here is the same as one made by hand, on this computer and on a joined server.
 
-import type { ChannelCommand, ChannelPage } from "@openbot/contracts/ipc";
+import type { AgentFolderBrowse, ChannelCommand, ChannelPage } from "@openbot/contracts/ipc";
 import {
   HARNESS_LEAD_ROLES,
   type HarnessProjectInput,
@@ -23,7 +23,14 @@ export interface ChannelProjectPort {
   inspect(input: HarnessProjectInput): Promise<HarnessProjectInspection>;
   register(input: HarnessProjectRegisterInput): Promise<HarnessProjectRegistration>;
   browse(): Promise<string | null>;
+  /**
+   * Lists one folder of a joined server's computer (`agent-folders-v1`, through one of its agents), for
+   * the in-app folder browser. Undefined for this computer's own host or a host without the route.
+   */
+  hostFolders(): HostFolderList | undefined;
 }
+
+export type HostFolderList = (agentId: string, path: string | null) => Promise<AgentFolderBrowse>;
 
 /** The part of the channels controller the flow uses. */
 export interface ChannelProjectChannels {

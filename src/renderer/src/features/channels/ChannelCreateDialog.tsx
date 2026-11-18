@@ -19,6 +19,7 @@ import {
 } from "@openbot/ui";
 import { createScrollFades } from "@openbot/ui/components/createScrollFades";
 import { ChannelMemberRow } from "@openbot/ui/features/channels/ChannelMemberRow";
+import { HostFolderPicker } from "@openbot/ui/features/conversation/HostFolderPicker";
 import { useText } from "@openbot/ui/text";
 import { createEffect, createSignal, createStore, For, onSettled, Show, snapshot } from "solid-js";
 import { ChannelProjectFields } from "./ChannelProjectFields";
@@ -247,6 +248,12 @@ export function ChannelCreateDialog(props: { project?: ChannelProjectPort | unde
                 </Show>
               </footer>
             </form>
+            {/* Inside this dialog's content, so a click in the browser does not dismiss the dialog under it. */}
+            <HostFolderPicker
+              request={project.hostPick()}
+              browse={project.browseHost}
+              onDone={project.finishHostPick}
+            />
           </Dialog.Content>
         </Dialog.Overlay>
       </Dialog.Portal>

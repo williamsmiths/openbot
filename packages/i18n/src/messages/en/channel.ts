@@ -68,6 +68,7 @@ export const messages = defineMessages("channel", {
   "channel.project.folder": "Folder",
   "channel.project.folderPlaceholder": "/path/to/project",
   "channel.project.browse": "Browse",
+  "channel.project.chooseFolder": "Choose the project folder",
   "channel.project.checking": "Checking",
   "channel.project.inPlace": "In place",
   "channel.project.inPlaceTooltip": "The team works in this folder. Nothing is copied or moved.",
