@@ -73,8 +73,8 @@ interface UsageLimit extends UsageLimitKey {
    */
   resetFromUsage: boolean;
   /**
-   * A reading ended a limit before the reset that a refusal named, and a turn was refused again before
-   * that reset: the reading does not show this limit, as a limit of one model can be. It waits for the reset.
+   * A reading showed no spent window before the reset that a refusal named: the reading does not show
+   * this limit, as a limit of one model can be. It waits for the reset.
    */
   readBlind: boolean;
   timer: ReturnType<typeof setTimeout> | null;
@@ -89,8 +89,9 @@ interface UsageLimit extends UsageLimitKey {
  * family only; an account-wide window costs each other model one refused, requeued turn.
  *
  * The entry ends at the reported reset, after a usage read that finds no spent window, or when a
- * turn on that provider and model completes. A refusal that names its reset is read again too, unless
- * a reading already ended it once and the next turn was refused. It is kept in memory only: after a
+ * turn on that provider and model completes. A refusal that names its reset is read again too, but a
+ * reading with no spent window does not end it: that reading cannot see its limit, such as a weekly
+ * limit of one model, and the agent would only go back to the model to be refused. It is kept in memory only: after a
  * restart the first refused turn closes the gate again. A message from the user lets its agent try one turn before
  * that: the user can have signed the provider in to another account, or bought more usage, and no
  * reading shows that before the reset.
@@ -109,8 +110,6 @@ export class UsageLimitGate {
   readonly #failures = new Map<string, ProviderFailure>();
   /** The agents that may start one turn while their limit holds, with that limit's key. */
   readonly #tries = new Map<string, string>();
-  /** The limits that a reading ended before the reset a refusal named, with that reset in epoch seconds. */
-  readonly #readReleased = new Map<string, number>();
 
   constructor(options: UsageLimitGateOptions) {
     this.#store = options.store;
@@ -270,11 +269,8 @@ export class UsageLimitGate {
     const named = future(resetsAt);
     limit.resetsAt = named ?? future(limit.resetsAt);
     if (named !== null) limit.resetFromUsage = false;
-    const readReleased = this.#readReleased.get(key);
-    this.#readReleased.delete(key);
-    if (named !== null && readReleased !== undefined && readReleased * 1_000 > Date.now()) limit.readBlind = true;
     // With no reset known, only a reading can end the limit.
-    else if (limit.resetsAt === null) limit.readBlind = false;
+    if (limit.resetsAt === null) limit.readBlind = false;
     this.#limits.set(key, limit);
     this.#arm(key, limit);
     yield* this.#hooks.held(this.#heldAgents(limit).map((held) => held.id));
@@ -304,7 +300,6 @@ export class UsageLimitGate {
     if (!agent) return;
     const provider = providerForAgent(agent);
     const key = limitKey(provider, accountOf(agent), model ?? agent.model);
-    this.#readReleased.delete(key);
     if (this.#limits.has(key)) yield* this.#release(key);
     if (this.#failures.has(key)) yield* this.#releaseFailure(key);
     if (![...this.#limits.values()].some((limit) => limit.provider === provider)) this.#announced.delete(provider);
@@ -319,8 +314,6 @@ export class UsageLimitGate {
     provider: AgentProvider,
     accountId: string | null,
   ) {
-    const account = limitKey(provider, accountId, "");
-    for (const key of [...this.#readReleased.keys()]) if (key.startsWith(account)) this.#readReleased.delete(key);
     for (const [key, limit] of [...this.#limits])
       if (limit.provider === provider && limit.accountId === accountId) yield* this.#release(key, true);
   }).bind(this);
@@ -331,7 +324,6 @@ export class UsageLimitGate {
     for (const failure of this.#failures.values()) clearTimeout(failure.timer);
     this.#failures.clear();
     this.#tries.clear();
-    this.#readReleased.clear();
     this.#announced.clear();
     yield* Scope.close(this.#scope, Exit.void);
     this.#scope = Scope.makeUnsafe();
@@ -382,10 +374,12 @@ export class UsageLimitGate {
     const resetsAt = yield* this.#readReset(key, limit);
     // A refusal during the reading armed the timer again.
     if (this.#limits.get(key) !== limit || limit.timer !== null || typeof resetsAt === "number") return;
-    if (resetsAt === null || known === null) {
-      if (named !== null) this.#readReleased.set(key, named);
-      yield* this.#release(key);
-    } else this.#arm(key, limit);
+    if (resetsAt === null && named !== null) {
+      // The refusal named a reset that the reading does not show, as a limit of one model can be.
+      limit.readBlind = true;
+      this.#arm(key, limit);
+    } else if (resetsAt === null || known === null) yield* this.#release(key);
+    else this.#arm(key, limit);
   });
 
   /**

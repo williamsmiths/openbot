@@ -1,5 +1,5 @@
 import type { AccountUsageLimit, MachineMetrics } from "@openbot/contracts/ipc";
-import { accountUsageProviderRows } from "@openbot/ui/features/account/account-usage-view";
+import { accountUsageProviderRows, withHeldModelWindows } from "@openbot/ui/features/account/account-usage-view";
 import { type CursorHudMachine, CursorUsageHud } from "@openbot/ui/features/usage/CursorUsageHud";
 import type { Meta, StoryObj } from "storybook-solidjs-vite";
 
@@ -106,6 +106,33 @@ export const Providers: Story = {
         },
       ],
     }),
+    machine: machine(18, 20),
+  },
+};
+
+/**
+ * Claude refused one model with its own weekly limit while the account still has some left, and the
+ * Codex 5-hour window is used up. The list names the held model and each reset.
+ */
+export const HeldModel: Story = {
+  args: {
+    rows: withHeldModelWindows(
+      accountUsageProviderRows({
+        limits: [
+          {
+            id: "claude",
+            primary: { usedPercent: 40, windowDurationMins: 300, resetsAt: monthlyReset - 22 * 86_400 },
+            secondary: { usedPercent: 93, windowDurationMins: 10_080, resetsAt: monthlyReset - 18 * 86_400 },
+          },
+          {
+            id: "codex",
+            primary: { usedPercent: 100, windowDurationMins: 300, resetsAt: monthlyReset - 23 * 86_400 },
+            secondary: { usedPercent: 29, windowDurationMins: 10_080, resetsAt: monthlyReset - 19 * 86_400 },
+          },
+        ],
+      }),
+      [{ provider: "claude", name: "Claude Fable 5.2", resetsAt: monthlyReset - 18 * 86_400 }],
+    ),
     machine: machine(18, 20),
   },
 };

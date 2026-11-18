@@ -16,6 +16,7 @@ import {
   type ChannelSummary,
   type ClientAgentModelOption,
   canAdministerServer,
+  DEFAULT_PROVIDER_ACCOUNT_ID,
   decodeAgentBackupModelSettings,
   decodeAgentDefaultsOverview,
   decodeAgentFastModeSettings,
@@ -165,7 +166,7 @@ import { classifyFailure } from "@openbot/telemetry";
 import { hasVisibleToasts, toast } from "@openbot/ui";
 import type { GlobalSearchRoutine } from "@openbot/ui/components/GlobalSearch";
 import type { AgentMessage } from "@openbot/ui/data";
-import { accountUsageProviderRows } from "@openbot/ui/features/account/account-usage-view";
+import { accountUsageProviderRows, withHeldModelWindows } from "@openbot/ui/features/account/account-usage-view";
 import { computeAgentAvatarMoods } from "@openbot/ui/features/agents/agent-avatar-mood";
 import { createFirstAgentDraft, type FirstAgentDraft } from "@openbot/ui/features/agents/FirstAgentSetup";
 import { BillingDialog } from "@openbot/ui/features/billing/BillingDialog";
@@ -2582,6 +2583,32 @@ function WebWorkspaceFrame(props: WebWorkspaceProps) {
   const usageLimited = (choice: AgentModelChoice) => hostUsageLimits()?.usageLimited(choice) === true;
   /** Whether a provider error holds this model and account now, so that a switch passes over it. */
   const providerFailed = (choice: AgentModelChoice) => hostUsageLimits()?.providerFailed(choice) === true;
+  /** The usage rows with a used-up line for each model that a limit holds, as on desktop. */
+  const heldUsageRows = createMemo(() => {
+    const limits = hostUsageLimits();
+    if (!limits) return usageRows();
+    const resets = limits.usageLimits();
+    const held = limits.usageLimitedModels().map((limit) => {
+      const account = limit.providerAccountId ?? DEFAULT_PROVIDER_ACCOUNT_ID;
+      // The reset is the one of an agent that the limit holds.
+      const agent = workspace.state.agents.find(
+        (candidate) =>
+          candidate.id in resets &&
+          candidate.provider === limit.provider &&
+          candidate.model === limit.model &&
+          (candidate.providerAccountId ?? DEFAULT_PROVIDER_ACCOUNT_ID) === account,
+      );
+      return {
+        provider: limit.provider,
+        providerAccountId: limit.providerAccountId,
+        name:
+          models().find((option) => option.provider === limit.provider && option.id === limit.model)?.name ??
+          limit.model,
+        resetsAt: agent ? (resets[agent.id] ?? null) : null,
+      };
+    });
+    return withHeldModelWindows(usageRows(), held, text);
+  });
   const usageLimitAskFor = usageLimitAskFrom({
     // The same levels decide Delete of any message: an owner or admin, or a member with manage access
     // to the agent.
@@ -3348,7 +3375,7 @@ function WebWorkspaceFrame(props: WebWorkspaceProps) {
                         </Show>
                         {/* The Cursor plan, always at the bottom of the agent list. The web client does not
                          * read the machine, so the reactor stays dark. */}
-                        <CursorUsageHud rows={usageRows()} />
+                        <CursorUsageHud rows={heldUsageRows()} />
                       </>
                     }
                     emptyAction={

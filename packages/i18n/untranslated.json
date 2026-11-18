@@ -5986,6 +5986,8 @@
   "uiBlock.quick.label": ["de", "es", "fr", "it", "ja", "pt", "tr"],
   "uiBlock.skip": ["de", "es", "fr", "it", "ja", "pt", "tr"],
   "uiBlock.status.answered": ["de", "es", "fr", "it", "ja", "pt", "tr"],
+  "usage.hud.modelLimit": ["ar", "de", "es", "fr", "he", "it", "ja", "ko", "nl", "pl", "pt", "ru", "tr", "zh"],
+  "usage.hud.windowResets": ["ar", "de", "es", "fr", "he", "it", "ja", "ko", "nl", "pl", "pt", "ru", "tr", "zh"],
   "vault.actionsFor": ["de", "es", "fr", "it", "ja", "ko", "pt", "ru", "tr"],
   "vault.addedBy": ["de", "es", "fr", "it", "ja", "ko", "pt", "ru", "tr"],
   "vault.agents.all": ["de", "es", "fr", "it", "ja", "ko", "pt", "ru", "tr"],

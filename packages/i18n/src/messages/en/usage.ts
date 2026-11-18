@@ -81,4 +81,6 @@ export const messages = defineMessages("usage", {
   "usage.hud.auto": "Auto",
   "usage.hud.api": "API",
   "usage.hud.reset": "reset {time}",
+  "usage.hud.modelLimit": "{model} limit",
+  "usage.hud.windowResets": "{window} · resets {time}",
 });
