@@ -74,6 +74,7 @@ export { default as FolderPlus } from "lucide-solid/icons/folder-plus";
 export { default as GalleryVerticalEnd } from "lucide-solid/icons/gallery-vertical-end";
 export { default as Gauge } from "lucide-solid/icons/gauge";
 export { default as Gift } from "lucide-solid/icons/gift";
+export { default as GitBranch } from "lucide-solid/icons/git-branch";
 export { default as GitCommitHorizontal } from "lucide-solid/icons/git-commit-horizontal";
 export { default as GitMerge } from "lucide-solid/icons/git-merge";
 export { default as GitPullRequest } from "lucide-solid/icons/git-pull-request";

@@ -238,7 +238,7 @@
     "./features/servers/ServerRoles": "./src/features/servers/ServerRoles.tsx",
     "./features/servers/server-roles.css": "./src/features/servers/server-roles.css",
     "./features/servers/ServerAuditLog": "./src/features/servers/ServerAuditLog.tsx",
-    "./features/servers/ProjectMemoryList": "./src/features/servers/ProjectMemoryList.tsx",
+    "./features/servers/ProjectMemoryBrowser": "./src/features/servers/ProjectMemoryBrowser.tsx",
     "./features/servers/ProjectMemoryDetail": "./src/features/servers/ProjectMemoryDetail.tsx",
     "./features/servers/ProjectMemoryDialogs": "./src/features/servers/ProjectMemoryDialogs.tsx",
     "./features/servers/project-memory-view": "./src/features/servers/project-memory-view.ts",
