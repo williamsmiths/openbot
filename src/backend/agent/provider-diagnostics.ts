@@ -294,9 +294,13 @@ export function isUsageLimitDiagnostic(message: string): boolean {
  */
 export function isPlanLimitDiagnostic(message: string): boolean {
   // Codex offers credits next to the reset on Plus and Pro: "… to purchase more credits or try again at 3:00 PM."
-  if (isBalanceDiagnostic(message) && !/\btry again at\b/iu.test(message)) return false;
+  // Claude Code adds "… or manage usage credits at <url>" after "· resets Nov 19, 9am". A named reset
+  // keeps it a plan window.
+  if (isBalanceDiagnostic(message) && !/\b(?:try again at|resets?\b)/iu.test(message)) return false;
   return (
-    /\bhit your (?:(?:session|weekly|usage|plan|opus|sonnet|\d+-hour) )*limit\b/iu.test(message) ||
+    // A model family can name the window: "You've hit your Fable limit · resets Nov 19, 9am". One to
+    // three words fit, except "rate", which is a short request throttle.
+    /\bhit your (?:(?!rate\b)[\p{L}\d][\p{L}\d.-]* ){0,3}limit\b/iu.test(message) ||
     /\b(?:session|weekly) (?:usage )?limit\b.{0,80}\b(?:reached|resets?)\b/iu.test(message) ||
     /\b(?:GoUsageLimitError|Go usage limit exceeded)\b/u.test(message) ||
     /\busage limit reached for \d+ ?hours?\b/iu.test(message) ||

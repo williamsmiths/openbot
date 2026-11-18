@@ -1969,8 +1969,9 @@ export class ClaudeAgentClient extends EventEmitter<ClientEvents> {
       const turn = this.#outputTurn(runtime);
       const text = messageText(message.message);
       if (message.error === "rate_limit") {
-        // A spent balance does not reset, so it is not held: the turn fails with its own text.
-        if (isBalanceDiagnostic(text)) {
+        // A spent balance does not reset, so it is not held: the turn fails with its own text. A plan
+        // window that names its reset is held, also when its text offers usage credits.
+        if (isBalanceDiagnostic(text) && !isPlanLimitDiagnostic(text)) {
           turn.usageLimit = null;
           turn.balanceSpent = true;
         } else if (turn.usageLimit || isPlanLimitDiagnostic(text)) {
