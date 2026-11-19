@@ -148,7 +148,20 @@ export async function routeChannels(
           body.messages.map((item) => item.message),
           bytes - WEBRTC_FRAME_BODY_BUDGET,
         );
-        return json(200, { ...body, messages: body.messages.map((item) => ({ ...item, message: cut(item.message) })) });
+        const shortened = {
+          ...body,
+          messages: body.messages.map((item) => ({ ...item, message: cut(item.message) })),
+        };
+        // AC-007: the text cut does not make the subagents of the message smaller. When they keep the
+        // page over the frame, the message goes without them and shows its text (channel-subagents-v1).
+        if (Buffer.byteLength(JSON.stringify(shortened)) <= WEBRTC_FRAME_BODY_BUDGET) return json(200, shortened);
+        return json(200, {
+          ...shortened,
+          messages: shortened.messages.map((item) => {
+            const { subagents: _subagents, ...message } = item.message;
+            return { ...item, message };
+          }),
+        });
       }
     }
   }

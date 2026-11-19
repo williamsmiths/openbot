@@ -616,6 +616,7 @@ export class TeamWebRtcClientTransport extends EventEmitter<TeamWebRtcClientTran
                     channelBrowser: true,
                     channelSeenSubtasks: true,
                     channelTaskWaits: true,
+                    channelSubagents: true,
                     mcpManyServers: true,
                   })
                 : decodeTeamProtocolV9WebRtcHttpResponse(method, path, status, envelope.body),

@@ -17,6 +17,7 @@ import {
   withChannelPicture,
 } from "./channel-picture-v1";
 import { withChannelSeenSubtasks } from "./channel-seen-subtasks-v1";
+import { withChannelSubagents } from "./channel-subagents-v1";
 import { withChannelTaskWaits } from "./channel-task-waits-v1";
 import { CHANNEL_ROUTES, channelRequest, channelResponse, isChannelRoute } from "./channels-v1";
 import { isChannelHistoryExtentRoute, withChannelHistoryExtent } from "./history-extent-v1";
@@ -55,6 +56,8 @@ export interface TeamSideRouteOptions {
   channelSeenSubtasks?: boolean;
   /** channel-task-waits-v1: the first page of a channel keeps `waits`. Passed as `channelAttention` is. */
   channelTaskWaits?: boolean;
+  /** channel-subagents-v1: a message of a channel page keeps its `subagents`. Passed as `channelAttention` is. */
+  channelSubagents?: boolean;
   /**
    * mcp-many-servers-v1: a list of MCP servers or of their sign-ins holds up to 100 rows. Passed as
    * `channelAttention` is.
@@ -85,9 +88,11 @@ const CHANNEL_CODEC: TeamSideRouteCodec = {
     const browser = options?.channelBrowser && status < 400 ? withChannelBrowser(path, pictured, value) : pictured;
     const seen = options?.channelSeenSubtasks && status < 400 ? withChannelSeenSubtasks(path, browser, value) : browser;
     const waits = options?.channelTaskWaits && status < 400 ? withChannelTaskWaits(path, seen, value) : seen;
-    return options?.channelAttention && status < 400 && isChannelAttentionRoute(path)
-      ? withChannelAttention(path, waits, value)
-      : waits;
+    const attention =
+      options?.channelAttention && status < 400 && isChannelAttentionRoute(path)
+        ? withChannelAttention(path, waits, value)
+        : waits;
+    return options?.channelSubagents && status < 400 ? withChannelSubagents(path, attention, value) : attention;
   },
 };
 /** The image route of channel-picture-v1. Its channel answer is the answer of a channel command. */

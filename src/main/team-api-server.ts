@@ -90,6 +90,7 @@ import {
   CHANNEL_ISOLATION_CAPABILITY,
   CHANNEL_PICTURE_CAPABILITY,
   CHANNEL_SEEN_SUBTASKS_CAPABILITY,
+  CHANNEL_SUBAGENTS_CAPABILITY,
   CHANNEL_TASK_CANCEL_CAPABILITY,
   CHANNEL_TASK_WAITS_CAPABILITY,
   COMPUTER_ACTIVITY_CAPABILITY,
@@ -2333,6 +2334,7 @@ export class TeamApiServer {
       channelBrowser: route.capabilities.has(CHANNEL_BROWSER_CAPABILITY),
       channelSeenSubtasks: route.capabilities.has(CHANNEL_SEEN_SUBTASKS_CAPABILITY),
       channelTaskWaits: route.capabilities.has(CHANNEL_TASK_WAITS_CAPABILITY),
+      channelSubagents: route.capabilities.has(CHANNEL_SUBAGENTS_CAPABILITY),
       mcpManyServers: route.capabilities.has(MCP_MANY_SERVERS_CAPABILITY),
       agentTaskUiBlocks: route.capabilities.has(AGENT_TASK_UI_BLOCKS_CAPABILITY),
       uiBlocks: route.capabilities.has(TEAM_UI_BLOCKS_CAPABILITY),
@@ -2548,7 +2550,8 @@ export class TeamApiServer {
             capability === CHANNEL_TASK_CANCEL_CAPABILITY ||
             capability === CHANNEL_ISOLATION_CAPABILITY ||
             capability === CHANNEL_PICTURE_CAPABILITY ||
-            capability === CHANNEL_BROWSER_CAPABILITY
+            capability === CHANNEL_BROWSER_CAPABILITY ||
+            capability === CHANNEL_SUBAGENTS_CAPABILITY
           )
             return this.#options.channels !== undefined;
           // Advertised only when this host can serve it: a client that negotiated it gets a route,

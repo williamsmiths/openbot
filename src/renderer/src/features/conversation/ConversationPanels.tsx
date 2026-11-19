@@ -425,11 +425,15 @@ export function ConversationPanels(panelProps: { onOpenUsage?: ((trigger: HTMLBu
     const subagentId = panelSubagentId();
     if (!subagentId) return undefined;
     for (let index = props.messages.length - 1; index >= 0; index -= 1) {
-      const found = props.messages[index]?.subagents?.find((subagent) => subagent.id === subagentId);
-      if (found) return found;
+      const message = props.messages[index];
+      const found = message?.subagents?.find((subagent) => subagent.id === subagentId);
+      if (found) return { subagent: found, senderAgentId: message?.senderAgentId };
     }
     return undefined;
   });
+  /** The agent that started the subagent of the pane: the agent of the chat, or the author of the channel row. */
+  const panelSubagentAgentName = () =>
+    props.agent?.name ?? props.agents.find((agent) => agent.id === panelSubagent()?.senderAgentId)?.name ?? "";
   const browserPanelMaxWidth = () =>
     Math.min(
       BROWSER_PANEL_MAX,
@@ -693,8 +697,8 @@ export function ConversationPanels(panelProps: { onOpenUsage?: ((trigger: HTMLBu
 
       <Show when={activeRightPanel() === "subagent"}>
         <SubagentPanel
-          subagent={panelSubagent()}
-          agentName={props.agent?.name ?? ""}
+          subagent={panelSubagent()?.subagent}
+          agentName={panelSubagentAgentName()}
           onClosePanel={() => closeSidePanelPane("subagent")}
         />
       </Show>

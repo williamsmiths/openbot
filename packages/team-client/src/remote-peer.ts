@@ -1805,6 +1805,7 @@ export function createRemoteTeamPeer(
                     channelBrowser: true,
                     channelSeenSubtasks: true,
                     channelTaskWaits: true,
+                    channelSubagents: true,
                     mcpManyServers: true,
                   }),
                 )

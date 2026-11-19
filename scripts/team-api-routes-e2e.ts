@@ -50,6 +50,7 @@ import {
   CHANNEL_CHATS_CAPABILITY,
   type ChannelRoutine,
   type ConversationMessage,
+  type ConversationSubagent,
   type CustomAgentResult,
   type CustomAgentSummary,
   type CustomProviderResult,
@@ -217,7 +218,7 @@ import {
   CONVERSATION_UNREAD_FROM_CAPABILITY,
   CONVERSATION_UNREAD_FROM_ROUTE,
 } from "@openbot/contracts/team-protocol/conversation-unread-from-v1";
-import { AGENT_HIDDEN_WORK_CAPABILITY } from "@openbot/contracts/team-protocol/current";
+import { AGENT_HIDDEN_WORK_CAPABILITY, CHANNEL_SUBAGENTS_CAPABILITY } from "@openbot/contracts/team-protocol/current";
 import {
   CUSTOM_AGENTS_CAPABILITY,
   CUSTOM_AGENTS_CODECS,
@@ -7993,6 +7994,122 @@ try {
         Buffer.from(visibleRead.bytes).equals(Buffer.from(png)) &&
         pictures.store.get(channelId).imageUrl === field(visible.body, "imageUrl"),
       [summary(hidden), summary(hiddenRead), summary(visible), { status: visibleRead.status, body: visibleRead.type }],
+    );
+
+    // ---- The subagents of a channel turn from a joined server (channel-subagents-v1) ----
+    const subagent = (id: string, title: string, text: string): ConversationSubagent => ({
+      id,
+      title,
+      agentType: null,
+      prompt: null,
+      status: "running",
+      startedAt: new Date(clock).toISOString(),
+      endedAt: null,
+      steps: [{ id: `${id}-step`, kind: "text", text }],
+      error: null,
+    });
+    const capture = (id: string, turnId: string, subagents: ConversationSubagent[]) =>
+      pictures.store.captureMessage(pictures.store.get(channelId), {
+        id,
+        channelId,
+        sequence: 0,
+        author: { kind: "agent", id: "agent-ada", name: "Ada" },
+        taskId: null,
+        superseded: false,
+        message: {
+          id: `${turnId}:subagents`,
+          turnId,
+          author: "assistant",
+          text: subagents.map((item) => `- ${item.title}`).join("\n"),
+          createdAt: new Date(clock).toISOString(),
+          status: "completed",
+          itemType: "subagents",
+          subagents,
+        },
+      });
+    const first = [
+      subagent("sub-1", "Survey the docs", "Reads the specs"),
+      subagent("sub-2", "Survey the code", "Reads the code"),
+    ];
+    const second = [subagent("sub-3", "Survey the tests", "Reads the tests")];
+    // A revised turn keeps the inner message id in two channel messages.
+    capture("subagents-old", "turn-subagents", first);
+    capture("subagents-new", "turn-subagents", second);
+    const readPage = (capabilities: string[]) =>
+      call("POST", CHANNEL_ROUTES.read, { ...use, capabilities, json: { channelId } });
+    const inner = (reply: Reply, id: string) =>
+      field(
+        list(field(reply.body, "messages")).find((row) => field(row, "id") === id),
+        "message",
+      );
+    const withSubagents = await readPage([CHANNEL_CHATS_CAPABILITY, CHANNEL_SUBAGENTS_CAPABILITY]);
+    const withoutSubagents = await readPage([CHANNEL_CHATS_CAPABILITY]);
+    const decodedPage = teamSideRouteCodec(CHANNEL_ROUTES.read)?.response(
+      CHANNEL_ROUTES.read,
+      withSubagents.status,
+      withSubagents.body,
+      { channelSubagents: true },
+    );
+    check(
+      "AC-001, AC-002, AC-006: only a peer with channel-subagents-v1 gets the subagents of a channel message, each message gets its own list, and the text stays",
+      withSubagents.status === 200 &&
+        withoutSubagents.status === 200 &&
+        isDeepStrictEqual(field(inner(withSubagents, "subagents-old"), "subagents"), first) &&
+        isDeepStrictEqual(field(inner(withSubagents, "subagents-new"), "subagents"), second) &&
+        field(inner(withSubagents, "subagents-old"), "text") === "- Survey the docs\n- Survey the code" &&
+        field(inner(withSubagents, "subagents-old"), "itemType") === "subagents" &&
+        isDeepStrictEqual(decodedPage, withSubagents.body) &&
+        !objectKeys(inner(withoutSubagents, "subagents-old")).includes("subagents") &&
+        field(inner(withoutSubagents, "subagents-old"), "text") === "- Survey the docs\n- Survey the code",
+      [objectKeys(inner(withSubagents, "subagents-old")), objectKeys(inner(withoutSubagents, "subagents-old"))],
+    );
+    check(
+      "AC-003: a host with channels advertises channel-subagents-v1 to protocol 9 only, and a host without channels does not",
+      list(field(advertised.body, "capabilities")).includes(CHANNEL_SUBAGENTS_CAPABILITY) &&
+        !list(field(older.body, "capabilities")).includes(CHANNEL_SUBAGENTS_CAPABILITY) &&
+        !list(field(mainHost.body, "capabilities")).includes(CHANNEL_SUBAGENTS_CAPABILITY),
+    );
+    let malformed: unknown = null;
+    try {
+      // The same page with a subagent in a state that the contract does not have.
+      teamSideRouteCodec(CHANNEL_ROUTES.read)?.response(
+        CHANNEL_ROUTES.read,
+        200,
+        JSON.parse(JSON.stringify(withSubagents.body).replaceAll('"status":"running"', '"status":"unknown"')),
+        { channelSubagents: true },
+      );
+    } catch (error) {
+      malformed = error;
+    }
+    check(
+      "AC-004: a channel page with a subagents list that is not valid fails closed",
+      malformed instanceof Error && malformed.message === "Invalid channel subagents.",
+      String(malformed),
+    );
+    // AC-007: one message whose subagents alone are over the frame goes without them.
+    // Every field is at its contract limit, in a character of 3 bytes.
+    const large = Array.from({ length: 24 }, (_, index) => ({
+      ...subagent(`large-${index}`, `Large ${index} `.padEnd(300, "界"), ""),
+      prompt: "界".repeat(2000),
+      error: "界".repeat(500),
+      steps: Array.from({ length: 40 }, (_step, step) => ({
+        id: `large-${index}-${step}`,
+        kind: "text" as const,
+        text: "界".repeat(500),
+      })),
+    }));
+    capture("subagents-large", "turn-large", large);
+    const largePage = await readPage([CHANNEL_CHATS_CAPABILITY, CHANNEL_SUBAGENTS_CAPABILITY]);
+    const largeRows = list(field(largePage.body, "messages"));
+    check(
+      "AC-007: a channel page whose newest message is over the frame with its subagents answers that message without them",
+      largePage.status === 200 &&
+        largeRows.length === 1 &&
+        field(largeRows[0], "id") === "subagents-large" &&
+        !objectKeys(field(largeRows[0], "message")).includes("subagents") &&
+        String(field(largeRows[0], "message", "text")).startsWith("- Large 0") &&
+        Buffer.byteLength(JSON.stringify(largePage.body)) <= WEBRTC_FRAME_BODY_BUDGET,
+      [largePage.status, largeRows.length, Buffer.byteLength(JSON.stringify(largePage.body))],
     );
   }
 

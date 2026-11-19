@@ -131,6 +131,7 @@ export const requestJson = Effect.fn("RemoteHttp.requestJson")(function* <T>(
               channelBrowser: true,
               channelSeenSubtasks: true,
               channelTaskWaits: true,
+              channelSubagents: true,
               mcpManyServers: true,
             })
           : codec.decodeResponse(method, path, response.status, input),
