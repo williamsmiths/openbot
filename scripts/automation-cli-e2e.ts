@@ -56,7 +56,33 @@ const agents = [
     model: "claude-sonnet-5-5",
     reasoningEffort: "high",
   },
+  // Cy and Dee only take channel requests, so their hourly slots are known.
+  {
+    id: "agent-cy",
+    name: "Cy",
+    allowAutomation: true,
+    provider: "claude",
+    model: "claude-sonnet-5-5",
+    reasoningEffort: "high",
+  },
+  {
+    id: "agent-dee",
+    name: "Dee",
+    allowAutomation: true,
+    provider: "claude",
+    model: "claude-sonnet-5-5",
+    reasoningEffort: "high",
+  },
 ] as const;
+/** The channels that the channel route can see. */
+const channels: Record<string, { name: string; archived: boolean; memberAgentIds: readonly string[] }> = {
+  "channel-team": { name: "Team", archived: false, memberAgentIds: ["agent-ada", "agent-bo", "agent-cy", "agent-dee"] },
+  "channel-old": { name: "Old", archived: true, memberAgentIds: ["agent-ada", "agent-cy", "agent-dee"] },
+  "channel-others": { name: "Others", archived: false, memberAgentIds: ["agent-cy", "agent-dee"] },
+  "channel-small": { name: "Small", archived: false, memberAgentIds: ["agent-ada", "agent-cy"] },
+};
+type ChannelPost = Parameters<ConstructorParameters<typeof AutomationServer>[0]["postToChannel"]>[0];
+const channelPosts: ChannelPost[] = [];
 function model(
   provider: AgentModelOption["provider"],
   id: string,
@@ -156,6 +182,12 @@ const options: ConstructorParameters<typeof AutomationServer>[0] = {
     cleared.push(agentId);
     return Effect.void;
   },
+  channel: (channelId) => channels[channelId] ?? null,
+  postToChannel: (input) => {
+    if (input.text === "store fails") return Effect.fail({ cause: new Error("disk full") });
+    channelPosts.push(input);
+    return Effect.void;
+  },
 };
 let server = new AutomationServer(options);
 let restarted: Promise<void> | null = null;
@@ -202,13 +234,75 @@ async function check(name: string, args: string[], expectCode: number, test: (ru
 }
 const parsed = (run: Run) => JSON.parse(run.stdout);
 
+interface ChannelAnswer {
+  status: number;
+  body: { error?: string; channel?: { id: string; name: string } };
+}
+
+/** One request to the channel route of the running server, as a script sends it. */
+async function channelRequest(
+  channelId: string,
+  body: unknown,
+  init: { method?: string; origin?: string } = {},
+): Promise<ChannelAnswer> {
+  const url = readFileSync(join(root, "url"), "utf8").trim();
+  const token = readFileSync(join(root, "token"), "utf8").trim();
+  const method = init.method ?? "POST";
+  const response = await fetch(`${url}/v1/channels/${channelId}/messages`, {
+    method,
+    headers: {
+      Authorization: `Bearer ${token}`,
+      "Content-Type": "application/json",
+      ...(init.origin ? { Origin: init.origin } : {}),
+    },
+    ...(method === "POST" ? { body: JSON.stringify(body) } : {}),
+  });
+  return { status: response.status, body: await response.json() };
+}
+
+async function channelCheck(
+  name: string,
+  channelId: string,
+  body: unknown,
+  expectStatus: number,
+  test: (answer: ChannelAnswer) => boolean = () => true,
+  init?: { method?: string; origin?: string },
+) {
+  const before = channelPosts.length;
+  const answer = await channelRequest(channelId, body, init);
+  // Every refusal must leave the channel as it was.
+  const posted = channelPosts.length - before;
+  const passed = answer.status === expectStatus && posted === (expectStatus === 202 ? 1 : 0) && test(answer);
+  checks.push({ name, passed, detail: answer });
+}
+
+/** A valid channel request from Ada to Dee, with the given changes. */
+function channelBody(
+  changes: {
+    text?: string;
+    clientMessageId?: string;
+    senderAgentId?: string;
+    recipientAgentIds?: string[];
+    paths?: string[];
+  } = {},
+) {
+  return {
+    text: "Do task D-1.",
+    clientMessageId: "key-1",
+    senderAgentId: "agent-ada",
+    recipientAgentIds: ["agent-dee"],
+    ...changes,
+  };
+}
+
 try {
   await Effect.runPromise(server.sync());
   const token = readFileSync(join(root, "token"), "utf8").trim();
 
   await check("list shows only agents with Local scripts", ["list", "--json"], 0, (run) => {
     const value = parsed(run);
-    return value.ok === true && value.agents.length === 1 && value.agents[0].name === "Ada";
+    const names: string[] = value.agents.map((agent: { name: string }) => agent.name);
+    return value.ok === true && names.join() === "Ada,Cy,Dee";
   });
   await check("run without --wait returns the queued delivery", ["run", "ada", "hello", "--json"], 0, (run) => {
     const value = parsed(run);
@@ -312,6 +406,128 @@ try {
     return parsed(run).cleared === true && cleared.at(-1) === "agent-ada";
   });
   await check("new-chat needs exactly one agent", ["agent", "new-chat"], 2, (run) => run.stderr.includes("Usage:"));
+  // AC-101: equal recipients count once, and the channel is in the operation key.
+  await channelCheck(
+    "a script posts a request into a channel",
+    "channel-team",
+    channelBody({ recipientAgentIds: ["agent-cy", "agent-cy"] }),
+    202,
+    (answer) => {
+      const post = channelPosts.at(-1);
+      return (
+        answer.body.channel?.id === "channel-team" &&
+        answer.body.channel.name === "Team" &&
+        post?.operationId === "automation:channel-team:key-1" &&
+        post.senderAgentId === "agent-ada" &&
+        post.text === "Do task D-1." &&
+        post.namedRecipientsOnly &&
+        post.recipientAgentIds.join() === "agent-cy"
+      );
+    },
+  );
+  // AC-102
+  await channelCheck(
+    "a recipient without Local scripts is refused",
+    "channel-team",
+    channelBody({ recipientAgentIds: ["agent-bo"] }),
+    403,
+  );
+  await channelCheck(
+    "a sender without Local scripts is refused",
+    "channel-team",
+    channelBody({ senderAgentId: "agent-bo" }),
+    403,
+  );
+  // AC-103
+  await channelCheck(
+    "an unknown sender is not found",
+    "channel-team",
+    channelBody({ senderAgentId: "agent-none" }),
+    404,
+  );
+  await channelCheck(
+    "an unknown recipient is not found",
+    "channel-team",
+    channelBody({ recipientAgentIds: ["agent-none"] }),
+    404,
+  );
+  await channelCheck(
+    "a request with no recipient is refused",
+    "channel-team",
+    channelBody({ recipientAgentIds: [] }),
+    400,
+  );
+  await channelCheck(
+    "a request with 11 recipients is refused",
+    "channel-team",
+    channelBody({ recipientAgentIds: Array.from({ length: 11 }, (_, index) => `agent-${index}`) }),
+    400,
+  );
+  await channelCheck(
+    "a request with another field is refused",
+    "channel-team",
+    channelBody({ paths: ["/etc/hosts"] }),
+    400,
+  );
+  // AC-104
+  await channelCheck("an unknown channel is not found", "channel-none", channelBody(), 404);
+  await channelCheck(
+    "an archived channel is refused",
+    "channel-old",
+    channelBody(),
+    409,
+    (answer) => answer.body.error?.includes("Restore this channel") === true,
+  );
+  await channelCheck("a sender outside the channel is refused", "channel-others", channelBody(), 409);
+  await channelCheck(
+    "a recipient outside the channel is refused",
+    "channel-small",
+    channelBody(),
+    409,
+    (answer) => answer.body.error?.includes("member of this channel") === true,
+  );
+  // AC-110
+  await channelCheck(
+    "a post that fails is an internal error",
+    "channel-team",
+    channelBody({ text: "store fails" }),
+    500,
+  );
+  // AC-106
+  await channelCheck("the channel route takes only POST", "channel-team", null, 405, () => true, { method: "GET" });
+  await channelCheck("a web page cannot post into a channel", "channel-team", channelBody(), 403, () => true, {
+    origin: "https://example.com",
+  });
+  {
+    // A web page has no token: the refusal must come before the token is read (403, not 401).
+    const url = readFileSync(join(root, "url"), "utf8").trim();
+    const response = await fetch(`${url}/v1/channels/channel-team/messages`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json", Origin: "https://example.com" },
+      body: JSON.stringify(channelBody()),
+    });
+    checks.push({ name: "a web page is refused before the token", passed: response.status === 403, detail: null });
+  }
+  // AC-105: Cy has used its one slot above. Dee has used none: every refusal above gave its slot back.
+  automationRunsPerHour = 1;
+  await channelCheck(
+    "one recipient over the limit refuses the whole request",
+    "channel-team",
+    channelBody({ recipientAgentIds: ["agent-dee", "agent-cy"] }),
+    429,
+  );
+  await channelCheck(
+    "the other recipient kept its slot",
+    "channel-team",
+    channelBody({ clientMessageId: "key-2" }),
+    202,
+  );
+  await channelCheck(
+    "a recipient at the limit is refused",
+    "channel-team",
+    channelBody({ clientMessageId: "key-3" }),
+    429,
+  );
   // The restarted server has no runs yet, so the agent gets exactly the limit from the account default.
   automationRunsPerHour = 2;
   await check("a message under the limit is accepted", ["run", "Ada", "hello"], 0, () => true);

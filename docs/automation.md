@@ -156,6 +156,24 @@ Keep `clientMessageId` (1–128 characters) stable when you retry the same messa
 returns the first receipt for that agent and key for 24 hours, including after a restart. Use a new
 key for new work. Attachments are not supported by this route.
 
+### `POST /v1/channels/:channelId/messages`
+
+Send `{ "text": "Do task D-1", "clientMessageId": "bridge-task-1", "senderAgentId": "agent-…",
+"recipientAgentIds": ["agent-…"] }` with `Content-Type: application/json`. OpenBot posts the text
+into the channel as a request of the sender, and each recipient gets one channel task. The
+recipients work and answer in the channel, so a person who watches the channel sees the answer. The
+response is `202 { "channel": { "id": string, "name": string } }`.
+
+- The sender and every recipient (1 to 10) must have Local scripts on (403 if not) and be members
+  of the channel (409 if not). An unknown channel gives 404, an archived channel 409.
+- Only the named recipients get a task. An address in the text, such as `@everyone`, adds no member.
+- Each recipient uses one request of its hourly limit. If one recipient is over the limit, the
+  answer is 429 and nothing is posted.
+- Keep `clientMessageId` stable when you retry: the same key for the same channel and sender posts
+  nothing new, but uses a request of the hourly limit again. Attachments are not supported by this
+  route.
+- A 500 means that OpenBot could not finish the post. Send it again with the same `clientMessageId`.
+
 ### `GET /v1/agents/:agentId/deliveries/:deliveryId`
 
 The state of one message delivery to this agent. Use the delivery ID from the message receipt.
@@ -274,3 +292,5 @@ Invoke-RestMethod -Method Post `
   that you want such processes to message and control, including approval decisions, the
   agent's model and provider account, and a new chat. A script cannot change the agent's permissions or turn Local
   scripts on.
+- The channel route posts under the name of an agent. Other channel members and people who read the
+  channel see the request as that agent's. The route needs Local scripts on for the sender also.

@@ -2433,6 +2433,12 @@ export async function createApplicationServices({
     turnAnswer,
     updateAgent: (input) => service.updateAgent(input),
     clearAgentContext: (agentId) => service.clearAgentContext(agentId),
+    channel: (channelId) => {
+      if (!service.channels.store.exists(channelId)) return null;
+      const { name, archived, members } = service.channels.store.get(channelId);
+      return { name, archived, memberAgentIds: members.map((member) => member.agentId) };
+    },
+    postToChannel: (input) => service.channels.handoff({ ...input, sourcePaths: [] }),
   });
   service.on("event", (event) => {
     if (event.type === "agents-changed") Effect.runFork(automation.requestSync());

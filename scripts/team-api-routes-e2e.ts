@@ -8111,6 +8111,38 @@ try {
         Buffer.byteLength(JSON.stringify(largePage.body)) <= WEBRTC_FRAME_BODY_BUDGET,
       [largePage.status, largeRows.length, Buffer.byteLength(JSON.stringify(largePage.body))],
     );
+
+    // ---- A channel request of a local script (the automation route `/v1/channels/:id/messages`) ----
+    // AC-109: the script names every member that works, so an address in the text adds no member.
+    const scriptedId = "channel-scripted";
+    pictures.store.update(
+      pictures.store.create(scriptedId, {
+        name: "scripted",
+        title: "",
+        instructions: "",
+        members: [{ agentId: "agent-ada" }, { agentId: "agent-oc" }],
+        leadAgentId: null,
+      }),
+    );
+    const owners = () => pictures.store.tasks(scriptedId).map((task) => task.ownerAgentId);
+    const request = { channelId: scriptedId, senderAgentId: "agent-ada", sourcePaths: [], text: "@everyone do D-1." };
+    await Effect.runPromise(
+      pictures.handoff({
+        ...request,
+        operationId: "scripted-1",
+        recipientAgentIds: ["agent-oc"],
+        namedRecipientsOnly: true,
+      }),
+    );
+    const named = owners();
+    await Effect.runPromise(
+      pictures.handoff({ ...request, operationId: "scripted-2", recipientAgentIds: ["agent-oc"] }),
+    );
+    check(
+      "AC-109: a channel request with named recipients only gives no task to a member that its text addresses",
+      isDeepStrictEqual(named, ["agent-oc"]) && owners().length === 3 && owners().includes("agent-ada"),
+      [named, owners()],
+    );
   }
 
   // ---- Custom agents (custom-agents-v1) ----

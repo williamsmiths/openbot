@@ -207,6 +207,8 @@ interface ChannelHandoffCommand {
   /** Local files that the agent gives with the request. */
   sourcePaths: string[];
   senderAgentId: string;
+  /** Only `recipientAgentIds` get a task: an address in the text, such as `@everyone`, adds no member. */
+  namedRecipientsOnly?: boolean;
 }
 
 type ChannelServiceCommand = ChannelCommand | ChannelHandoffCommand;
@@ -355,6 +357,7 @@ export class ChannelService {
       text: string;
       recipientAgentIds: string[];
       sourcePaths: string[];
+      namedRecipientsOnly?: boolean;
     },
   ) {
     const command: ChannelHandoffCommand = {
@@ -365,6 +368,7 @@ export class ChannelService {
       recipientAgentIds: [...new Set(input.recipientAgentIds)],
       sourcePaths: input.sourcePaths,
       senderAgentId: input.senderAgentId,
+      ...(input.namedRecipientsOnly ? { namedRecipientsOnly: true } : {}),
     };
     const actor = this.agentActor(input.senderAgentId);
     return yield* this.#serialize(
@@ -1164,7 +1168,7 @@ export class ChannelService {
     if (
       !command.recipientAgentIds.length &&
       !channel.leadAgentId &&
-      !this.#recipients(this.eligibleMembers(channel), command.text, null).length
+      (command.namedRecipientsOnly || !this.#recipients(this.eligibleMembers(channel), command.text, null).length)
     )
       return yield* channelFailure(new Error(sourceText("error.backend.channelLeadRequired")));
     const id = randomUUID();
@@ -1187,9 +1191,9 @@ export class ChannelService {
       const current = committed ? yield* channelSync(() => this.store.get(channel.id)) : channel;
       if (current.archived) return yield* channelFailure(new Error(sourceText("error.backend.channelArchived")));
       const text = committed?.text ?? command.text;
-      const recipients = [
-        ...new Set([...command.recipientAgentIds, ...this.#recipients(this.eligibleMembers(current), text, null)]),
-      ];
+      // AC-109: a local script names every member that works, so its text cannot add one.
+      const addressed = command.namedRecipientsOnly ? [] : this.#recipients(this.eligibleMembers(current), text, null);
+      const recipients = [...new Set([...command.recipientAgentIds, ...addressed])];
       const [owner = null, ...rest] = recipients;
       const task = this.newTask(current.id, id, text, owner);
       const others = rest.map((agentId) => this.newTask(current.id, id, text, agentId));

@@ -41,6 +41,9 @@ const HOUR_MS = 60 * 60 * 1000;
 // A payload is at most 4,000 characters; four UTF-8 bytes each plus JSON escapes stay below this.
 const BODY_LIMIT_BYTES = 32 * 1024;
 const RUN_PATH = /^\/v1\/agents\/([^/]+)\/routines\/([^/]+)\/run$/;
+const CHANNEL_MESSAGES_PATH = /^\/v1\/channels\/([^/]+)\/messages$/;
+/** The most members that one channel request of a script can name. */
+const CHANNEL_RECIPIENT_LIMIT = 10;
 const AGENT_PATH =
   /^\/v1\/agents\/([^/]+)\/(messages|pending|settings|context\/clear|deliveries\/([^/]+)|prompts\/([^/]+)\/answer|approvals\/([^/]+)\/respond)$/;
 /** A delivery in one of these states has no more work. Its turn's answer is final. */
@@ -95,6 +98,18 @@ export interface AutomationServerOptions {
   updateAgent: (input: UpdateAgentInput) => Effect.Effect<UpdatedAgent, { readonly cause: unknown }>;
   /** The same as **New chat** in the agent's settings. It fails with `ContextResetBusyError` while the agent works. */
   clearAgentContext: (agentId: string) => Effect.Effect<void, { readonly cause: unknown }>;
+  /** A channel by its ID, or null when there is none. */
+  channel: (channelId: string) => { name: string; archived: boolean; memberAgentIds: readonly string[] } | null;
+  /** Posts a request of `senderAgentId` into a channel and starts one task for each recipient. */
+  postToChannel: (input: {
+    operationId: string;
+    channelId: string;
+    senderAgentId: string;
+    text: string;
+    recipientAgentIds: string[];
+    /** Always true: an address in the text, such as `@everyone`, adds no recipient (AC-109). */
+    namedRecipientsOnly: true;
+  }) => Effect.Effect<unknown, { readonly cause: unknown }>;
 }
 
 /**
@@ -238,6 +253,14 @@ export class AutomationServer {
         );
         return;
       }
+      const channelMatch = CHANNEL_MESSAGES_PATH.exec(path);
+      if (channelMatch?.[1]) {
+        if (request.method !== "POST") return send(response, 405, { error: "method not allowed" });
+        const channelId = decodePathPart(channelMatch[1]);
+        if (channelId === null) return send(response, 404, { error: "not found" });
+        await this.#channelMessage(request, response, channelId);
+        return;
+      }
       const match = RUN_PATH.exec(path);
       if (!match?.[1] || !match[2]) return send(response, 404, { error: "not found" });
       if (request.method !== "POST") return send(response, 405, { error: "method not allowed" });
@@ -334,6 +357,44 @@ export class AutomationServer {
       : { kind: "approval" as const, requestId, decision: approvalDecision(value.decision) };
     await runCauseEffect(this.#options.respondToLocalAttention(agentId, input));
     send(response, 200, { ok: true });
+  }
+
+  /**
+   * Posts a request into a channel as one of its members, for other members. Each named agent must
+   * allow local scripts and gets one task; no other member gets one (AC-101, AC-109).
+   */
+  async #channelMessage(request: IncomingMessage, response: ServerResponse, channelId: string): Promise<void> {
+    const { text, clientMessageId, senderAgentId, recipientAgentIds } = channelMessageRequest(await readJson(request));
+    // AC-102, AC-103: every agent that the request names exists and allows local scripts.
+    for (const agentId of [senderAgentId, ...recipientAgentIds]) this.#requireAgent(agentId);
+    // AC-104: the refusals of the channel, before anything is posted or a slot is used.
+    const channel = this.#options.channel(channelId);
+    if (!channel) throw new HttpError(404, sourceText("error.backend.channelNotFound"));
+    if (channel.archived) throw new HttpError(409, sourceText("error.backend.channelArchived"));
+    if ([senderAgentId, ...recipientAgentIds].some((agentId) => !channel.memberAgentIds.includes(agentId)))
+      throw new HttpError(409, sourceText("error.backend.channelMemberRequired"));
+    const slots: Array<[agentId: string, time: number]> = [];
+    try {
+      // AC-105: one slot for each agent that gets work; a refusal gives back the slots before it.
+      for (const agentId of recipientAgentIds) slots.push([agentId, this.#takeSlot(agentId)]);
+      await runCauseEffect(
+        this.#options.postToChannel({
+          // The channel is in the key, so the same script key in another channel is another request.
+          operationId: `automation:${channelId}:${clientMessageId}`,
+          channelId,
+          senderAgentId,
+          text,
+          recipientAgentIds,
+          namedRecipientsOnly: true,
+        }),
+      );
+    } catch (error) {
+      // AC-110: a request that posted nothing uses no slot.
+      for (const [agentId, time] of slots) this.#releaseSlot(agentId, time);
+      throw error;
+    }
+    logger.info(`A local script posted a request of agent ${senderAgentId} into channel ${channelId}.`);
+    send(response, 202, { channel: { id: channelId, name: channel.name } });
   }
 
   /** The state of one message delivery to this agent, and the turn's answer once the delivery ended. */
@@ -496,6 +557,27 @@ function settingsRequest(value: DynamicRecord): {
   if (provider === undefined && model === undefined && reasoningEffort === undefined && providerAccountId === undefined)
     throw new HttpError(400, "Send provider, model, reasoningEffort or providerAccountId.");
   return { runtime: { provider, model, reasoningEffort }, providerAccountId };
+}
+
+function channelMessageRequest(value: DynamicRecord): {
+  text: string;
+  clientMessageId: string;
+  senderAgentId: string;
+  recipientAgentIds: string[];
+} {
+  const { text: _text, clientMessageId: _id, senderAgentId: _sender, recipientAgentIds, ...rest } = value;
+  if (Object.keys(rest).length > 0) throw new HttpError(400, `${Object.keys(rest)[0]} is not a field of this request.`);
+  if (!Array.isArray(recipientAgentIds) || !recipientAgentIds.every(isString))
+    throw new HttpError(400, "recipientAgentIds is invalid.");
+  const recipients = [...new Set(recipientAgentIds)];
+  if (recipients.length < 1 || recipients.length > CHANNEL_RECIPIENT_LIMIT)
+    throw new HttpError(400, `recipientAgentIds needs 1 to ${CHANNEL_RECIPIENT_LIMIT} agents.`);
+  return {
+    text: requiredString(value, "text", INPUT_LIMITS.messageText),
+    clientMessageId: requiredString(value, "clientMessageId", INPUT_LIMITS.identifier),
+    senderAgentId: requiredString(value, "senderAgentId", INPUT_LIMITS.identifier),
+    recipientAgentIds: recipients,
+  };
 }
 
 function requiredString(value: DynamicRecord, key: string, limit: number): string {
