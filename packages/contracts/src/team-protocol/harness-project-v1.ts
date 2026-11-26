@@ -56,6 +56,8 @@ export interface HarnessProjectSummary {
   repo: string;
   mode: string;
   channelId: string | null;
+  /** The first message to the Product Lead; an empty V5 channel offers to send it. An older host omits it. */
+  kickoff?: string;
 }
 
 export interface HarnessProjectState {
@@ -120,12 +122,14 @@ export interface HarnessProjectRegistration {
 // Codecs ------------------------------------------------------------------------------------------
 
 const PATH = 4096;
-const TEXT = 20_000;
+/** The longest instructions or kickoff text the codecs accept. */
+export const HARNESS_PROJECT_TEXT_MAX = 20_000;
+const TEXT = HARNESS_PROJECT_TEXT_MAX;
 const mode = oneOf(...HARNESS_PROJECT_MODES);
 const leads = fields({}, Object.fromEntries(HARNESS_LEAD_ROLES.map((role) => [role, string(128)])));
 const project = fields(
   { slug: string(128), name: string(500), repo: string(PATH), mode: string(32) },
-  { channelId: nullable(string(128)) },
+  { channelId: nullable(string(128)), kickoff: string(TEXT) },
 );
 const stateResponse = fields({ available: boolean, leads, projects: list(project, 1000) });
 const repoNames = list(string(255), 200);
@@ -194,6 +198,7 @@ export function decodeHarnessProjectState(value: unknown): HarnessProjectState {
         repo: str(item.repo),
         mode: str(item.mode),
         channelId: isString(item.channelId) ? item.channelId : null,
+        ...(isString(item.kickoff) && item.kickoff ? { kickoff: item.kickoff } : {}),
       };
     }),
   };

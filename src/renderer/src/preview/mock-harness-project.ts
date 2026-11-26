@@ -50,6 +50,7 @@ export function createMockHarnessProject(agentIds: () => string[], channelIds: (
         repo: project.folder,
         mode: "existing",
         channelId: project.channelId,
+        kickoff: `Project Onboarding cho ${slug}. Chỉ đọc, không sửa code.`,
       })),
     };
   };

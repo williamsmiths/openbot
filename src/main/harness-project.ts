@@ -19,6 +19,7 @@ import { dirname, isAbsolute, join } from "node:path";
 import { type DynamicRecord, isDynamicRecord, isString } from "@openbot/contracts/runtime-values";
 import {
   HARNESS_LEAD_ROLES,
+  HARNESS_PROJECT_TEXT_MAX,
   type HarnessProjectAction,
   type HarnessProjectInput,
   type HarnessProjectInspection,
@@ -228,7 +229,14 @@ export class HarnessProjectService {
 
   async #state(): Promise<HarnessProjectState> {
     if (!this.available()) return { available: false, leads: {}, projects: [] };
-    const projects = (await this.#projects()).map(({ repos: _repos, ...summary }) => summary);
+    // Each project carries its kickoff, so an empty V5 channel can send it (CR-CP-002, AC-012).
+    // A kickoff over the codec limit is left out, so one long project cannot break the whole read (F-4).
+    const projects = (await this.#projects()).map(({ repos, ...summary }) => {
+      const kickoff = summary.repo
+        ? harnessKickoff(summary.mode === "new" ? "new" : "existing", summary.name, summary.repo, repos)
+        : "";
+      return kickoff && kickoff.length <= HARNESS_PROJECT_TEXT_MAX ? { ...summary, kickoff } : summary;
+    });
     const leads: HarnessProjectState["leads"] = {};
     // A missing or broken leads file leaves the leads empty; the dialog then cannot offer V5 Team.
     const parsed = parseRecord(await readFile(this.#leadsFile(), "utf8").catch(() => ""));

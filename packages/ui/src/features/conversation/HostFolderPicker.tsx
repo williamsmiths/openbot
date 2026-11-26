@@ -1,13 +1,18 @@
 /**
  * The folder picker for an agent on another computer. The native picker shows only this computer, so
- * this dialog lists the folders of the host one folder at a time, as the mobile app does: the folder
- * names, a step up, the home folder and the disks. Files and hidden folders are not in the list.
+ * this dialog lists the folders of the host one folder at a time, as Finder's icon view does: a grid of
+ * folders, a path bar, a step up, the home folder and the disks. One click selects a folder; a click on
+ * the selected folder (so a double click, a second tap, or a screen reader's second activation) or Enter
+ * opens it. The choose button takes the selected folder, else the open one. Files and hidden folders
+ * are not in the list.
  */
 
 import { type AgentFolderBrowse, agentFolderName } from "@openbot/contracts/ipc";
-import { ArrowUp, Button, Dialog, Folder, HardDrive, IconButton, X } from "@openbot/ui";
+import { ArrowUp, Button, ChevronRight, Dialog, Folder, HardDrive, IconButton, X } from "@openbot/ui";
 import { createEffect, createSignal, For, Show } from "solid-js";
 import { useText } from "../../text";
+import { HostFolderGlyph } from "./HostFolderGlyph";
+import { hostFolderSteps } from "./host-folder-path";
 
 /** What the picked folder is for. Locate puts it in the place of a folder that is gone. */
 export type HostFolderPickMode = "add" | "exclude" | "locate";
@@ -33,10 +38,17 @@ export function HostFolderPicker(props: {
   const [listing, setListing] = createSignal<AgentFolderBrowse | null>(null);
   const [loading, setLoading] = createSignal(false);
   const [error, setError] = createSignal<string | null>(null);
+  const [selected, setSelected] = createSignal<string | null>(null);
   let request = 0;
+  let grid: HTMLDivElement | undefined;
+  /** Enter opened the folder: its first folder gets the focus, as the opened tile is gone. */
+  let focusFirst = false;
 
-  function open(path: string | null, fallbackHome: boolean): void {
+  function open(path: string | null, fallbackHome: boolean, fromKeyboard = false): void {
+    // Only an open from Enter moves the focus; a later click on a step or a place does not.
+    focusFirst = fromKeyboard;
     const id = ++request;
+    setSelected(null);
     setLoading(true);
     setError(null);
     props
@@ -44,12 +56,19 @@ export function HostFolderPicker(props: {
       .then((next) => {
         if (id !== request) return;
         setListing(next);
+        // A click on the old grid while this folder loaded selected a folder that is not here.
+        setSelected(null);
         setLoading(false);
+        if (focusFirst) {
+          focusFirst = false;
+          queueMicrotask(() => grid?.querySelector<HTMLElement>(".host-folder-tile")?.focus());
+        }
       })
       .catch((failure: unknown) => {
         if (id !== request) return;
         // A start folder can be gone, such as the folder of a Locate. The home folder is the next place.
         if (fallbackHome && path !== null) return open(null, false);
+        focusFirst = false;
         setLoading(false);
         setError(errorMessage(failure, t("agentSettings.folders.browse.failed")));
       });
@@ -74,6 +93,8 @@ export function HostFolderPicker(props: {
       ? t("dialog.chooseAgentExclusion", { agent: pick.agentName })
       : t("dialog.chooseAgentFolder", { agent: pick.agentName });
   };
+  /** The folder the choose button takes: the selected one, else the open one. */
+  const chosen = () => selected() ?? listing()?.path ?? null;
   const chooseLabel = () => {
     switch (props.request?.mode) {
       case "exclude":
@@ -93,7 +114,7 @@ export function HostFolderPicker(props: {
       }}
     >
       <Dialog.Portal>
-        <Dialog.Overlay class="custom-provider-backdrop provider-more-backdrop">
+        <Dialog.Overlay class="custom-provider-backdrop provider-more-backdrop host-folder-picker-backdrop">
           <Dialog.Content as="section" class="custom-provider-dialog provider-more-dialog host-folder-picker">
             <header class="provider-more-header">
               <Dialog.Title as="h2" class="provider-more-title">
@@ -105,7 +126,48 @@ export function HostFolderPicker(props: {
             </header>
             <Show when={listing()}>
               {(place) => (
-                <>
+                <div class="host-folder-picker-bar">
+                  <IconButton
+                    label={
+                      place().parentPath
+                        ? t("agentSettings.folders.browse.parent", {
+                            folder: agentFolderName(place().parentPath ?? ""),
+                          })
+                        : t("agentSettings.folders.browse.parent", { folder: place().path })
+                    }
+                    variant="outline"
+                    disabled={!place().parentPath}
+                    onClick={() => {
+                      const parent = place().parentPath;
+                      if (parent) open(parent, false);
+                    }}
+                  >
+                    <ArrowUp />
+                  </IconButton>
+                  <nav
+                    class="host-folder-picker-steps"
+                    aria-label={t("agentSettings.folders.browse.path")}
+                    title={place().path}
+                  >
+                    <For each={hostFolderSteps(place().path)} keyed={(step) => step.path}>
+                      {(step, index) => (
+                        <>
+                          <Show when={index() > 0}>
+                            <ChevronRight class="host-folder-picker-step-gap" aria-hidden="true" />
+                          </Show>
+                          <Button
+                            variant="ghost"
+                            size="xs"
+                            class="host-folder-picker-step"
+                            aria-current={step().path === place().path ? "location" : undefined}
+                            onClick={() => open(step().path, false)}
+                          >
+                            {step().name}
+                          </Button>
+                        </>
+                      )}
+                    </For>
+                  </nav>
                   <nav class="host-folder-picker-places" aria-label={t("agentSettings.folders.browse.places")}>
                     <Button variant="outline" size="xs" onClick={() => open(place().home, false)}>
                       <Folder aria-hidden="true" />
@@ -120,28 +182,37 @@ export function HostFolderPicker(props: {
                       )}
                     </For>
                   </nav>
-                  <p class="host-folder-picker-path" title={place().path}>
-                    {place().path}
-                  </p>
-                </>
+                </div>
               )}
             </Show>
-            <div class="provider-more-list" aria-busy={loading() ? "true" : "false"}>
-              <Show when={listing()?.parentPath}>
-                {(parent) => (
-                  <Button variant="ghost" class="provider-more-row" onClick={() => open(parent(), false)}>
-                    <ArrowUp aria-hidden="true" />
-                    <span class="provider-picker-name">
-                      {t("agentSettings.folders.browse.parent", { folder: agentFolderName(parent()) })}
-                    </span>
-                  </Button>
-                )}
-              </Show>
+            <div
+              ref={(element) => {
+                grid = element;
+              }}
+              class="host-folder-picker-grid"
+              aria-busy={loading() ? "true" : "false"}
+            >
               <For each={listing()?.entries ?? []} keyed={(entry) => entry.path}>
                 {(entry) => (
-                  <Button variant="ghost" class="provider-more-row" onClick={() => open(entry().path, false)}>
-                    <Folder aria-hidden="true" />
-                    <span class="provider-picker-name">{entry().name}</span>
+                  <Button
+                    variant="ghost"
+                    class="host-folder-tile"
+                    aria-pressed={selected() === entry().path ? "true" : "false"}
+                    title={entry().name}
+                    onClick={() => {
+                      if (loading()) return;
+                      if (selected() === entry().path) open(entry().path, false);
+                      else setSelected(entry().path);
+                    }}
+                    onKeyDown={(event: KeyboardEvent) => {
+                      if (event.key !== "Enter") return;
+                      event.preventDefault();
+                      if (loading()) return;
+                      open(entry().path, false, true);
+                    }}
+                  >
+                    <HostFolderGlyph />
+                    <span class="host-folder-tile-name">{entry().name}</span>
                   </Button>
                 )}
               </For>
@@ -158,14 +229,17 @@ export function HostFolderPicker(props: {
               <Show when={error()}>{(message) => <p class="host-folder-picker-note">{message()}</p>}</Show>
             </div>
             <footer class="host-folder-picker-footer">
+              <p class="host-folder-picker-choice" title={chosen() ?? ""}>
+                {chosen()}
+              </p>
               <Button variant="ghost" onClick={() => props.onDone(null)}>
                 {t("common.cancel")}
               </Button>
               <Button
                 disabled={loading() || !listing()}
                 onClick={() => {
-                  const place = listing();
-                  if (place) props.onDone(place.path);
+                  const path = chosen();
+                  if (path) props.onDone(path);
                 }}
               >
                 {chooseLabel()}

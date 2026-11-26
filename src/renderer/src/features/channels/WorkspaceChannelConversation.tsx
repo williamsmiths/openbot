@@ -30,6 +30,7 @@ import { usePresence } from "../team/team-context";
 import { useWindowPage } from "../window/window-page-context";
 import { ChannelErrorNotice } from "./ChannelConversationParts";
 import { createChannelConversation } from "./channel-conversation";
+import { desktopChannelProjectPort } from "./channel-project-port";
 import { useChannels } from "./channels-context";
 
 /**
@@ -102,6 +103,7 @@ function DesktopChannelConversation(props: { channelId: string; account: () => C
     takeovers,
     prompts,
     pausedAgentIds: userPausedAgentIds,
+    project: desktopChannelProjectPort({ activeServer, activeServerSupportsCapability }),
   });
   // A usage limit that holds the member whose turn a queued request waits for, the lead while no member
   // owns it, asks where that member's work goes, as the agent's own chat does. Before, the channel only

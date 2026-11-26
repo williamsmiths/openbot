@@ -19,7 +19,9 @@ import { channelMemoriesPort } from "../conversation/memories-port";
 import { desktopEventRoutinesApi } from "../conversation/routine-webhooks-api";
 import { channelRoutinesPort, eventRoutinesPort } from "../conversation/routines-port";
 import { ChannelEditor } from "./ChannelEditor";
+import { ChannelProjectStart } from "./ChannelProjectStart";
 import { stoppedChannelTasks } from "./channel-conversation-rows";
+import type { ChannelProjectPort } from "./channel-project-flow";
 import { useChannels } from "./channels-context";
 
 /** Where the routines of a channel are kept, as for an agent. */
@@ -97,7 +99,11 @@ export function ChannelHeaderTitle(props: { channelId: string; onOpenSettings: (
   );
 }
 
-export function ChannelEmptyState(props: { channelId: string }) {
+export function ChannelEmptyState(props: {
+  channelId: string;
+  project?: ChannelProjectPort | undefined;
+  ready: () => boolean;
+}) {
   const channels = useChannels();
   const page = useOpenChannel(props.channelId);
   return (
@@ -116,6 +122,9 @@ export function ChannelEmptyState(props: { channelId: string }) {
           </Show>
           <Show when={current().channel.instructions}>
             <p>{current().channel.instructions}</p>
+          </Show>
+          <Show when={props.project}>
+            {(port) => <ChannelProjectStart channel={current().channel} port={port()} ready={props.ready} />}
           </Show>
         </div>
       )}

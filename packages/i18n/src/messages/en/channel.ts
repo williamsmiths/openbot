@@ -92,6 +92,11 @@ export const messages = defineMessages("channel", {
   "channel.project.step.register": "Registering",
   "channel.project.step.channel": "Creating",
   "channel.project.step.kickoff": "Starting",
+  "channel.project.startOnboarding": "Start onboarding",
+  "channel.project.startOnboardingTooltip":
+    "Sends the first message to the lead: the team reads the project and changes nothing.",
+  "channel.project.startDiscovery": "Start discovery",
+  "channel.project.startDiscoveryTooltip": "Sends the first message to the lead: the team asks about your idea.",
   "channel.form.name": "Channel name",
   "channel.form.nameShort": "Name",
   "channel.form.namePlaceholder": "Ex: Project Falcon",

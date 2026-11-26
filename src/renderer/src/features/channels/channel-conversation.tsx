@@ -43,6 +43,7 @@ import {
   sentChannelMessageId,
   waitingChannelPrompt,
 } from "./channel-conversation-rows";
+import type { ChannelProjectPort } from "./channel-project-flow";
 import { useChannels } from "./channels-context";
 
 export interface ChannelConversationEnvironment {
@@ -60,6 +61,8 @@ export interface ChannelConversationEnvironment {
   prompts: () => readonly Extract<AgentEvent, { type: "prompt" }>[];
   /** The hidden agents that the host stops. A host with `agent-hidden-work` stops none. */
   pausedAgentIds: () => ReadonlySet<string>;
+  /** The V5 project calls of the host: an empty V5 channel offers to send its kickoff. Absent: no button. */
+  project?: ChannelProjectPort | undefined;
 }
 
 /** Must run inside the view that shows the channel: it reads the channel store and the interface text. */
@@ -312,7 +315,13 @@ export function createChannelConversation(env: ChannelConversationEnvironment) {
       />
     ),
     AboveComposer: () => <ChannelAboveComposer channelId={channelId} />,
-    EmptyState: () => <ChannelEmptyState channelId={channelId} />,
+    EmptyState: () => (
+      <ChannelEmptyState
+        channelId={channelId}
+        project={env.project}
+        ready={() => env.connectionReady() && !readOnly()}
+      />
+    ),
   };
 
   const deleteMessage = (messageId: string) => channels.deleteMessage(channelId, messageId);

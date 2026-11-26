@@ -137,3 +137,23 @@ Supersedes §3–§6 where they differ; recorded so the spec matches the code.
 - Register runs once per project at a time on the host; a joined client waits 11 min (F-10). Channel ids from
   a client must be UUIDs (F-07). New products go to `/var/tmp/kc-work/<slug>`, which must be a private folder of
   this user (F-06; owner may later choose another root).
+
+## 10. Delta CR-CP-002 (2026-11-19): Start button in an empty V5 channel
+Owner request: a V5 channel whose kickoff was never sent (made by `/init-project`, or F-08) shows a button
+that sends it, instead of a pasted text.
+- Permission: same as §2 (local user; joined-server owner with `harness-project-v1`). Others see no button.
+- State: empty channel + bound project with `kickoff` → button · click → sending (disabled) → first message
+  appears → empty state gone. Send error → the controller's own error, button again.
+- API: `state` rows get an optional `kickoff` (the §5 text built on the host from the project's mode, name,
+  repo and repos). An older host omits it → no button (no new route, no new capability).
+- UI: `ChannelEmptyState` gets the port through `ChannelConversationEnvironment.project` (desktop + web client).
+  Mobile N/A (§8). Data: N/A.
+
+```gherkin
+AC-012 Start an empty V5 channel
+  Given a channel bound to a registered V5 project, with no message, and I may use V5 Team on this host
+  Then its empty screen shows "Start onboarding" (existing) or "Start discovery" (new)
+  When I press it
+  Then the project kickoff is sent once to the channel lead, and the button is disabled while it is sent
+  And a channel that is not bound, has messages, or a host without `kickoff` shows no button
+```

@@ -3818,6 +3818,7 @@ function WebWorkspaceFrame(props: WebWorkspaceProps) {
                       takeovers: () => workspace.state.takeovers,
                       prompts: () => workspace.state.prompts,
                       pausedAgentIds,
+                      project: channelProject,
                     });
                     return (
                       <Conversation

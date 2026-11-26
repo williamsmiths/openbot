@@ -12,6 +12,20 @@ import {
   type HarnessProjectRegistration,
   type HarnessProjectState,
 } from "@openbot/contracts/team-protocol/harness-project-v1";
+import { createSignal } from "solid-js";
+
+// The channels whose kickoff the New channel flow is sending now. The channel opens empty before its
+// first message lands, so the Start button of the empty channel waits on this (REV CR-CP-002 F-1).
+const [kickoffs, setKickoffs] = createSignal<ReadonlySet<string>>(new Set());
+export const kickoffInFlight = (channelId: string): boolean => kickoffs().has(channelId);
+function markKickoff(channelId: string, sending: boolean): void {
+  setKickoffs((current) => {
+    const next = new Set(current);
+    if (sending) next.add(channelId);
+    else next.delete(channelId);
+    return next;
+  });
+}
 
 /** What the dialog needs from the host. Each client builds it for its active server. */
 export interface ChannelProjectPort {
@@ -108,17 +122,22 @@ export async function startChannelProject(options: {
   options.onStep?.("kickoff");
   // The save opened the channel and closed the dialog, so a failed first message shows in the channel.
   const operationId = crypto.randomUUID();
-  await channels.perform(async () => {
-    await channels.send({
-      type: "send",
-      operationId,
-      channelId,
-      text: registration.kickoff,
-      recipientAgentId: productLead,
-      replyToMessageId: null,
-      attachmentDraftIds: [],
+  markKickoff(channelId, true);
+  try {
+    await channels.perform(async () => {
+      await channels.send({
+        type: "send",
+        operationId,
+        channelId,
+        text: registration.kickoff,
+        recipientAgentId: productLead,
+        replyToMessageId: null,
+        attachmentDraftIds: [],
+      });
     });
-  });
+  } finally {
+    markKickoff(channelId, false);
+  }
   return { channelId, created: true };
 }
 

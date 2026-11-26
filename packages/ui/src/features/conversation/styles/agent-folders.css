@@ -249,24 +249,142 @@
 
 /* The folder picker for an agent on another computer. It uses the frame of the "More providers"
    dialog: a title, a close button and one plain list, here with the places, the path and the buttons. */
+/* Finder's icon view: the picker fills the window, as a Finder window does, not a small box. */
+.custom-provider-backdrop.provider-more-backdrop.host-folder-picker-backdrop {
+  align-items: stretch;
+  padding: var(--openbot-space-6);
+}
+
+@media (max-width: 600px) {
+  .custom-provider-backdrop.provider-more-backdrop.host-folder-picker-backdrop {
+    padding: var(--openbot-space-2);
+  }
+}
+
+.custom-provider-dialog.provider-more-dialog.host-folder-picker {
+  width: min(1120px, 100%);
+  height: 100%;
+  max-height: none;
+  /* As Finder and Material draw a folder: the file token in front, and at the back the same token
+     mixed with the frame, so the two parts read apart in both themes. */
+  --host-folder-front: var(--openbot-file-blue);
+  --host-folder-back: color-mix(in srgb, var(--openbot-file-blue) 78%, var(--openbot-bg-frame));
+}
+
+.host-folder-picker-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--openbot-space-2);
+  padding: 0 var(--openbot-space-3) var(--openbot-space-2);
+}
+
+.host-folder-picker-steps {
+  display: flex;
+  flex: 1 1 0;
+  min-width: 0;
+  align-items: center;
+  overflow: hidden;
+}
+
+.host-folder-picker-steps .host-folder-picker-step {
+  min-width: 0;
+  flex-shrink: 1;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  color: var(--openbot-text-muted);
+}
+
+.host-folder-picker-steps .host-folder-picker-step[aria-current="location"] {
+  flex-shrink: 0;
+  color: var(--openbot-text-primary);
+  font-weight: var(--openbot-weight-semibold);
+}
+
+.host-folder-picker-step-gap {
+  flex-shrink: 0;
+  width: var(--openbot-space-3);
+  height: var(--openbot-space-3);
+  color: var(--openbot-text-muted);
+}
+
 .host-folder-picker-places {
   display: flex;
   flex-wrap: wrap;
   gap: var(--openbot-space-1);
-  padding: 0 var(--openbot-space-3) var(--openbot-space-2);
 }
 
-.host-folder-picker-path {
-  margin: 0;
-  padding: 0 var(--openbot-space-3) var(--openbot-space-2);
-  overflow-wrap: anywhere;
-  color: var(--openbot-text-muted);
-  font-size: var(--openbot-text-sm);
+/* On a phone the path gets its own line under the step up and the places. */
+@media (max-width: 600px) {
+  .host-folder-picker-steps {
+    order: 1;
+    flex-basis: 100%;
+  }
+
+  .host-folder-picker-places {
+    margin-inline-start: auto;
+  }
 }
 
-.host-folder-picker .provider-more-list {
+.host-folder-picker-grid {
+  display: grid;
   flex: 1 1 auto;
-  min-height: 160px;
+  min-height: 200px;
+  grid-template-columns: repeat(auto-fill, minmax(112px, 1fr));
+  align-content: start;
+  gap: var(--openbot-space-1);
+  overflow-y: auto;
+  padding: var(--openbot-space-3) var(--openbot-space-1);
+  border-block: 1px solid var(--openbot-border);
+}
+
+.host-folder-picker-grid .host-folder-tile {
+  height: auto;
+  min-width: 0;
+  flex-direction: column;
+  justify-content: flex-start;
+  gap: var(--openbot-space-1);
+  padding: var(--openbot-space-2) var(--openbot-space-1);
+  border-radius: var(--openbot-radius-lg);
+  white-space: normal;
+}
+
+.host-folder-picker-grid .host-folder-tile[aria-pressed="true"] {
+  background: var(--openbot-bg-control-hover);
+}
+
+.host-folder-glyph {
+  width: 64px;
+  height: 64px;
+  flex-shrink: 0;
+}
+
+.host-folder-glyph-back {
+  fill: var(--host-folder-back);
+}
+
+.host-folder-glyph-front {
+  fill: var(--host-folder-front);
+}
+
+.host-folder-tile-name {
+  display: -webkit-box;
+  max-width: 100%;
+  overflow: hidden;
+  padding: 0 var(--openbot-space-1);
+  border-radius: var(--openbot-radius-sm);
+  font-size: var(--openbot-text-sm);
+  text-align: center;
+  overflow-wrap: anywhere;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  line-clamp: 2;
+}
+
+.host-folder-tile[aria-pressed="true"] .host-folder-tile-name {
+  background: var(--openbot-accent);
+  color: var(--openbot-text-on-accent);
 }
 
 .host-folder-picker-note {
@@ -276,10 +394,35 @@
   font-size: var(--openbot-text-sm);
 }
 
+.host-folder-picker-grid .host-folder-picker-note {
+  grid-column: 1 / -1;
+}
+
 .host-folder-picker-footer {
   display: flex;
   flex-shrink: 0;
+  flex-wrap: wrap;
+  align-items: center;
   justify-content: flex-end;
   gap: var(--openbot-space-2);
   padding: var(--openbot-space-2) var(--openbot-space-1) var(--openbot-space-1);
+}
+
+/* The folder that the choose button takes. On a phone it gets its own line above the buttons. */
+.host-folder-picker-choice {
+  flex: 1 1 200px;
+  min-width: 0;
+  margin: 0;
+  padding-inline: var(--openbot-space-2);
+  overflow: hidden;
+  color: var(--openbot-text-muted);
+  font-size: var(--openbot-text-sm);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+@media (max-width: 600px) {
+  .host-folder-picker-choice {
+    flex-basis: 100%;
+  }
 }

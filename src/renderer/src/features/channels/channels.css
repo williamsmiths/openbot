@@ -29,6 +29,10 @@
 .channel-empty p {
   margin: 0;
 }
+/* The Start button of an empty V5 channel sits under the instructions, apart from the text. */
+.channel-empty .channel-project-start {
+  margin-top: var(--openbot-space-4);
+}
 /* The title is the one line that names what the channel is; the instructions read as body text. */
 .channel-empty .channel-empty-title {
   color: var(--openbot-text-primary);
