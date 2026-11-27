@@ -32,6 +32,14 @@ function segment(value: string): string {
 // group's entries are built from it so there is one source, not a fifth copy.
 const REMOTE_SCREEN = "/v1/remote-screen";
 
+/**
+ * An optional query parameter of `TEAM_API_ROUTES.workspaceFiles`. With the value `1`, a path that is a
+ * file name only may open the one file with that name in a subfolder of the workspace. A client sends
+ * it when the user opens a file, not for an inline image. Without it the route keeps its released
+ * behavior, and a host that does not know it ignores it.
+ */
+export const WORKSPACE_FILE_NAME_SEARCH_PARAM = "name";
+
 export const TEAM_API_ROUTES = {
   analytics: "/v1/analytics",
   compatibility: "/v1/compatibility",

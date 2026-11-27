@@ -255,7 +255,9 @@ export function attachmentIpcHandlers({
       }),
       openWorkspaceFile: scopedHandler(parseOpenWorkspaceFile, {
         local: async (parsed) => {
-          const workspaceFile = await runCauseEffect(service.resolveLocalWorkspaceFile(parsed.agentId, parsed.path));
+          const workspaceFile = await runCauseEffect(
+            service.resolveLocalWorkspaceFile(parsed.agentId, parsed.path, { findFileByName: true }),
+          );
           // A file outside the workspace can be anything on the computer, including a program, so it is
           // shown in the file manager rather than run.
           await deliverLocalFile(workspaceFile.path, workspaceFile.name, parsed.action, async () => {
@@ -265,7 +267,7 @@ export function attachmentIpcHandlers({
         },
         remote: async (parsed, serverId) => {
           const downloaded = await runCauseEffect(
-            remoteServers.downloadWorkspaceFile(parsed.agentId, parsed.path, serverId),
+            remoteServers.downloadWorkspaceFile(parsed.agentId, parsed.path, serverId, undefined, true),
           );
           const key = `${serverId}:${parsed.agentId}:${parsed.path}`;
           await deliverRemoteFile("remote-workspace-files", key, downloaded, parsed.action);
@@ -304,7 +306,10 @@ export function attachmentIpcHandlers({
         local: async (parsed) => {
           const generation = filePreviewPages.generation;
           const workspaceFile = await runCauseEffect(
-            service.resolveLocalWorkspaceFile(parsed.agentId, parsed.path, { exactPath: parsed.exactPath === true }),
+            service.resolveLocalWorkspaceFile(parsed.agentId, parsed.path, {
+              exactPath: parsed.exactPath === true,
+              findFileByName: parsed.exactPath !== true,
+            }),
           );
           return runCauseEffect(
             localFilePreview(workspaceFile.path, workspaceFile.name, workspaceFile.size, generation, parsed.maxBytes),
@@ -313,7 +318,14 @@ export function attachmentIpcHandlers({
         remote: async (parsed, serverId) => {
           const generation = filePreviewPages.generation;
           const downloaded = await runCauseEffect(
-            remoteServers.downloadWorkspaceFile(parsed.agentId, parsed.path, serverId, parsed.maxBytes),
+            remoteServers.downloadWorkspaceFile(
+              parsed.agentId,
+              parsed.path,
+              serverId,
+              parsed.maxBytes,
+              // An inline image shows only the file at its exact path.
+              parsed.exactPath !== true,
+            ),
           );
           return filePreviewFromBytes(downloaded.name, downloaded.bytes, generation);
         },

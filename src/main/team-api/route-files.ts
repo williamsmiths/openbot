@@ -22,7 +22,7 @@ import { basename } from "node:path";
 import { pipeline } from "node:stream/promises";
 import { ATTACHMENT_LIMITS, INPUT_LIMITS } from "@openbot/contracts/input-limits";
 import { canAdministerServer } from "@openbot/contracts/ipc";
-import { TEAM_API_ROUTES } from "@openbot/contracts/team-api-routes";
+import { TEAM_API_ROUTES, WORKSPACE_FILE_NAME_SEARCH_PARAM } from "@openbot/contracts/team-api-routes";
 import { sourceText } from "@openbot/i18n/source";
 import { Deferred, Effect } from "effect";
 import { runCauseEffect } from "../../backend/effect-boundary";
@@ -160,10 +160,11 @@ export async function routeFiles(
     if (!workspacePath || workspacePath.length > INPUT_LIMITS.path) {
       throw new HttpError(400, "A valid workspace file path is required.");
     }
+    const options = { findFileByName: url.searchParams.get(WORKSPACE_FILE_NAME_SEARCH_PARAM) === "1" };
     const workspaceFile = await runCauseEffect(
       canAdministerServer(member.role)
-        ? agents.resolveLocalWorkspaceFile(agentId, workspacePath)
-        : agents.resolveWorkspaceFile(agentId, workspacePath),
+        ? agents.resolveLocalWorkspaceFile(agentId, workspacePath, options)
+        : agents.resolveWorkspaceFile(agentId, workspacePath, options),
     ).catch(rethrowWorkspacePathError);
     if (workspaceFile.size > ATTACHMENT_LIMITS.fileBytes) {
       throw new HttpError(413, sourceText("error.team.workspaceFileTooLarge"));

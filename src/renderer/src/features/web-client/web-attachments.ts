@@ -52,15 +52,16 @@ export function createWebAttachmentFiles(
       save(await remote.sharedFile(path));
     },
     async saveWorkspace(agentId: string, path: string): Promise<void> {
-      save(await remote.workspaceFile(agentId, path));
+      save(await remote.workspaceFile(agentId, path, true));
     },
     // The host sends a shared or workspace file as `application/octet-stream`, so its name gives the type.
     async previewShared(path: string): Promise<FilePreview> {
       const file = await remote.sharedFile(path);
       return filePreview({ ...file, mimeType: filePreviewMimeTypeForName(file.name) });
     },
-    async previewWorkspace(agentId: string, path: string): Promise<FilePreview> {
-      const file = await remote.workspaceFile(agentId, path);
+    async previewWorkspace(agentId: string, path: string, exactPath?: boolean): Promise<FilePreview> {
+      // An inline image shows only the file at its exact path.
+      const file = await remote.workspaceFile(agentId, path, exactPath !== true);
       return filePreview({ ...file, mimeType: filePreviewMimeTypeForName(file.name) });
     },
   };

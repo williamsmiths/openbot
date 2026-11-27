@@ -41,7 +41,7 @@ import {
   withWhatsAppWorkingMessages,
 } from "@openbot/contracts/ipc";
 import { isDynamicRecord, isString } from "@openbot/contracts/runtime-values";
-import { TEAM_API_ROUTES } from "@openbot/contracts/team-api-routes";
+import { TEAM_API_ROUTES, WORKSPACE_FILE_NAME_SEARCH_PARAM } from "@openbot/contracts/team-api-routes";
 import { AGENT_ACCESS_CAPABILITY } from "@openbot/contracts/team-protocol/agent-access-v1";
 import { AGENT_ADMIN_CAPABILITY, AGENT_ADMIN_ROUTES } from "@openbot/contracts/team-protocol/agent-admin-v1";
 import {
@@ -1713,7 +1713,12 @@ export function createHostRequestActions({
         file.kind === "shared"
           ? `${TEAM_API_ROUTES.sharedFiles}?${new URLSearchParams({ path: file.path })}`
           : // The released URL spells the agent `botId`.
-            `${TEAM_API_ROUTES.workspaceFiles}?${new URLSearchParams({ botId: file.agentId, path: file.path })}`,
+            `${TEAM_API_ROUTES.workspaceFiles}?${new URLSearchParams({
+              botId: file.agentId,
+              path: file.path,
+              // The user opens this file, so a file name only may name a file in a subfolder.
+              [WORKSPACE_FILE_NAME_SEARCH_PARAM]: "1",
+            })}`,
         decodeHostFile,
         undefined,
         serverId,

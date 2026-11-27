@@ -13,6 +13,7 @@ import { sourceText } from "@openbot/i18n/source";
 import { Effect, Result } from "effect";
 import { type AttachmentOperationError, attachmentCall, attachmentFailure } from "./attachment-effects";
 import { isRecord } from "./protocol";
+import { findWorkspaceFileByName } from "./workspace-file-search";
 
 export interface ResolvedSharedFile {
   path: string;
@@ -161,7 +162,13 @@ interface WorkspacePathAccess {
 const resolveWorkspacePath = Effect.fn("Workspace.resolveWorkspacePath")(function* (
   agent: Pick<AgentSummary, "id" | "workspacePath">,
   inputPath: string,
-  options: WorkspacePathAccess & { allowRoot?: boolean; exactPath?: boolean; fileHistory?: readonly string[] },
+  options: WorkspacePathAccess & {
+    allowRoot?: boolean;
+    exactPath?: boolean;
+    fileHistory?: readonly string[];
+    /** A name without a folder may open the one file with that name in the workspace tree. */
+    findFileByName?: boolean;
+  },
 ) {
   const workspaceRoot = yield* attachmentCall(() => realpath(agent.workspacePath));
   const candidatePath = workspacePathFromInput(agent.workspacePath, agent.id, inputPath);
@@ -184,6 +191,18 @@ const resolveWorkspacePath = Effect.fn("Workspace.resolveWorkspacePath")(functio
       // An explicit target must not select a different document with the same name.
       if (isAbsolute(requestedPath) || requestedPath.replaceAll("\\", "/").startsWith("~/")) return Effect.fail(error);
       return findOutsideWorkspace(agent, workspaceRoot, candidatePath, readAllowedRoots, options).pipe(
+        Effect.flatMap((found) => (found === null ? Effect.fail(error) : Effect.succeed(found))),
+      );
+    }),
+    Effect.catch((error) => {
+      if (!isMissing(error) || options.exactPath || !options.findFileByName) return Effect.fail(error);
+      const requestedName = decodePath(inputPath.trim());
+      // Only a name without a folder: a path with a folder names one place, and `~` is the home folder.
+      if (requestedName === "" || requestedName.startsWith("~") || /[\\/]/u.test(requestedName)) {
+        return Effect.fail(error);
+      }
+      const names = [...new Set([requestedName, requestedName.replace(LOCATION_SUFFIX, "")])];
+      return findWorkspaceFileByName(workspaceRoot, names).pipe(
         Effect.flatMap((found) => (found === null ? Effect.fail(error) : Effect.succeed(found))),
       );
     }),
@@ -296,7 +315,11 @@ function isMissing(error: AttachmentOperationError): boolean {
 export const resolveWorkspaceFile = Effect.fn("Workspace.resolveWorkspaceFile")(function* (
   agent: Pick<AgentSummary, "id" | "workspacePath">,
   inputPath: string,
-  options: WorkspacePathAccess & { exactPath?: boolean; fileHistory?: readonly string[] } = {},
+  options: WorkspacePathAccess & {
+    exactPath?: boolean;
+    fileHistory?: readonly string[];
+    findFileByName?: boolean;
+  } = {},
 ): Effect.fn.Return<ResolvedWorkspaceFile, AttachmentOperationError> {
   const { resolvedPath, insideWorkspace, metadata } = yield* resolveWorkspacePath(agent, inputPath, options);
   if (!metadata.isFile()) return yield* refuse("not-file", sourceText("error.backend.workspacePathNotFile"));

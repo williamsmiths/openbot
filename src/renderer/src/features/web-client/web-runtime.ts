@@ -90,7 +90,7 @@ import {
 } from "@openbot/contracts/ipc";
 import { guardedListDecoder, optionalHistoryExtent, requiredString } from "@openbot/contracts/ipc-decoding";
 import { isDynamicRecord, isNumber, isString } from "@openbot/contracts/runtime-values";
-import { TEAM_API_ROUTES } from "@openbot/contracts/team-api-routes";
+import { TEAM_API_ROUTES, WORKSPACE_FILE_NAME_SEARCH_PARAM } from "@openbot/contracts/team-api-routes";
 import { AGENT_COLORS_CAPABILITY } from "@openbot/contracts/team-protocol/agent-colors-v1";
 import {
   AGENT_FAST_MODE_CAPABILITY,
@@ -427,7 +427,8 @@ export interface WebWorkspaceRuntime {
   /** A file under the host's shared folder. */
   sharedFile(path: string): Promise<WebFile>;
   /** A file in one agent's workspace on the host. */
-  workspaceFile(agentId: string, path: string): Promise<WebFile>;
+  /** `findFileByName` lets a file name only open the one file with that name in a subfolder. */
+  workspaceFile(agentId: string, path: string, findFileByName?: boolean): Promise<WebFile>;
   /** A folder in one agent's workspace on the host. */
   workspaceDirectory(agentId: string, path: string): Promise<WorkspaceDirectory>;
   /** The routine canvas routes. Each call refuses while the host does not serve `routine-flows-v1`. */
@@ -1635,9 +1636,10 @@ export function createWebWorkspaceRuntime(
         await request("GET", `${TEAM_API_ROUTES.sharedFiles}?${query}`, {}, undefined, WEB_FILE_DOWNLOAD),
       );
     },
-    async workspaceFile(agentId, path) {
+    async workspaceFile(agentId, path, findFileByName) {
       // The released URL spells the agent `botId`.
       const query = new URLSearchParams({ botId: agentId, path });
+      if (findFileByName) query.set(WORKSPACE_FILE_NAME_SEARCH_PARAM, "1");
       return decodeWebFile(
         await request("GET", `${TEAM_API_ROUTES.workspaceFiles}?${query}`, {}, undefined, WEB_FILE_DOWNLOAD),
       );

@@ -91,7 +91,7 @@ import {
   withWhatsAppWorkingMessages,
 } from "@openbot/contracts/ipc";
 import { type DynamicRecord, isDynamicRecord } from "@openbot/contracts/runtime-values";
-import { TEAM_API_ROUTES } from "@openbot/contracts/team-api-routes";
+import { TEAM_API_ROUTES, WORKSPACE_FILE_NAME_SEARCH_PARAM } from "@openbot/contracts/team-api-routes";
 import { TEAM_PROTOCOL_V1_WEBSOCKET } from "@openbot/contracts/team-protocol";
 import {
   AGENT_BACKUP_MODELS_CAPABILITY,
@@ -1139,16 +1139,16 @@ const fakeAgents: TeamApiAgents = {
         ? { path: sharedPath, name: "big.bin", size: ATTACHMENT_LIMITS.fileBytes + 1 }
         : { path: sharedPath, name: "shared.txt", size: readFileSync(sharedPath).length };
     }),
-  resolveWorkspaceFile: (agentId, path) =>
+  resolveWorkspaceFile: (agentId, path, options) =>
     Effect.sync(() => {
-      record("resolveWorkspaceFile", agentId, path);
+      record("resolveWorkspaceFile", agentId, path, ...(options?.findFileByName ? [options] : []));
       return path === "big.bin"
         ? { path: workspacePath, name: "big.bin", size: ATTACHMENT_LIMITS.fileBytes + 1, insideWorkspace: true }
         : { path: workspacePath, name: "notes.md", size: readFileSync(workspacePath).length, insideWorkspace: true };
     }),
-  resolveLocalWorkspaceFile: (agentId, path) =>
+  resolveLocalWorkspaceFile: (agentId, path, options) =>
     Effect.sync(() => {
-      record("resolveLocalWorkspaceFile", agentId, path);
+      record("resolveLocalWorkspaceFile", agentId, path, ...(options?.findFileByName ? [options] : []));
       return {
         path: workspacePath,
         name: "notes.md",
@@ -11078,6 +11078,23 @@ try {
         callsOf("resolveLocalWorkspaceFile").length === localReads + 1 &&
         isDeepStrictEqual(callsOf("resolveLocalWorkspaceFile").at(-1), ["agent-ada", "~/Desktop/notes.md"]),
       [summary(memberOutside), summary(ownerOutside), callsOf("resolveLocalWorkspaceFile")],
+    );
+    const byName = `${TEAM_API_ROUTES.workspaceFiles}?botId=agent-ada&path=layout.json&${WORKSPACE_FILE_NAME_SEARCH_PARAM}=1`;
+    const memberByName = await call("GET", byName, { token: bobToken });
+    const memberByNameCall = callsOf("resolveWorkspaceFile").at(-1);
+    const ownerByName = await call("GET", byName, { token: adaToken });
+    const ownerByNameCall = callsOf("resolveLocalWorkspaceFile").at(-1);
+    const plain = `${TEAM_API_ROUTES.workspaceFiles}?botId=agent-ada&path=layout.json`;
+    const memberPlain = await call("GET", plain, { token: bobToken });
+    check(
+      "workspace files: name=1 lets the member and the owner path find a file by its name, and no parameter does not",
+      memberByName.status === 200 &&
+        isDeepStrictEqual(memberByNameCall, ["agent-ada", "layout.json", { findFileByName: true }]) &&
+        ownerByName.status === 200 &&
+        isDeepStrictEqual(ownerByNameCall, ["agent-ada", "layout.json", { findFileByName: true }]) &&
+        memberPlain.status === 200 &&
+        isDeepStrictEqual(callsOf("resolveWorkspaceFile").at(-1), ["agent-ada", "layout.json"]),
+      [summary(memberByName), summary(ownerByName), summary(memberPlain)],
     );
   }
 
