@@ -4,6 +4,8 @@ import { type Painter, shade, TILE_X, TILE_Y, wx, wy } from "./office-paint";
 export interface Prop {
   depth: number;
   draw: (p: Painter) => void;
+  /** True for a person or an animal: it keeps its own colours in the dark room. */
+  lit?: boolean;
 }
 
 /** A glass partition along x at `y`, cut by door gaps `[centre, width]`. */
@@ -216,14 +218,21 @@ export function buildProps(): Prop[] {
   box(props, 7.65, 9.25, 0.4, 0.3, 22, 12, "#6fb8ff", "#9fd0ff");
   box(props, 14.2, 11.5, 2.0, 0.4, 0, 8, "#b48a5e");
   // lobby
+  // The logo wall and the reception desk are two props: the receptionist stands between them, in
+  // front of the wall and behind the desk.
   props.push({
-    depth: 16.2,
+    depth: 13.25,
     draw: (p) => {
-      p.shadow(2, 15.9, 3.4, 0.5);
       p.blk(1.8, 13.0, 3.8, 0.25, 0, 46, "#5b6b8c", "#7a8aa8");
       p.px(wx(2.9), wy(13.25) - 38, 20, 20, "#f2a541");
       p.px(wx(2.9) + 4, wy(13.25) - 34, 12, 12, "#5b6b8c");
       p.px(wx(2.9) + 7, wy(13.25) - 31, 6, 6, "#7fd3ff");
+    },
+  });
+  props.push({
+    depth: 16.2,
+    draw: (p) => {
+      p.shadow(2, 15.9, 3.4, 0.5);
       p.blk(2.0, 15.1, 3.4, 1.0, 0, 18, "#a76d4c", "#e8d3b0");
       p.px(wx(2.2), wy(16.1) - 9, 3 * TILE_X, 3, "#e0607e");
     },

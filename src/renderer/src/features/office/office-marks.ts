@@ -6,7 +6,7 @@ const WORKING: ReadonlySet<OfficeStatus> = new Set(["typing", "running", "delega
 export const isWorking = (status: OfficeStatus) => WORKING.has(status) || status === "thinking";
 
 /** A desk: legs, drawers, the top, the agent's colour tag, a lamp, the back of a monitor and a keyboard. */
-export function drawDesk(p: Painter, desk: Desk, color: string, status: OfficeStatus, night: boolean): void {
+export function drawDesk(p: Painter, desk: Desk, color: string, status: OfficeStatus): void {
   const { x, y } = desk;
   p.shadow(x, y + 0.8, 2, 0.4);
   p.px(wx(x) + 3, wy(y + 1) - 14, 3, 14, "#6b4a32");
@@ -15,12 +15,12 @@ export function drawDesk(p: Painter, desk: Desk, color: string, status: OfficeSt
   p.px(wx(x + 1.45) + 3, wy(y + 0.95) - 9, 6, 1, "#5a3c28");
   p.px(wx(x + 1.45) + 3, wy(y + 0.95) - 4, 6, 1, "#5a3c28");
   p.blk(x, y, 2, 1, 12, 3, "#9a6c48", "#d8b088");
-  p.px(wx(x) + 2, wy(y + 1) - 13, 8, 2, color);
+  p.lit(wx(x) + 2, wy(y + 1) - 13, 8, 2, color);
   const lampX = wx(x + 1.85);
   const lampY = wy(y + 0.25) - 15;
   p.px(lampX, lampY - 14, 2, 14, "#4a4a58");
   p.px(lampX - 5, lampY - 18, 9, 5, "#4a4a58");
-  p.px(lampX - 4, lampY - 14, 7, 1, night ? "#fff3b0" : "#8a8a96");
+  p.lit(lampX - 4, lampY - 14, 7, 1, "#fff3b0");
   p.blk(x + 0.15, y + 0.15, 0.75, 0.18, 15, 22, "#3a3a46", "#4a4a58");
   p.px(wx(x + 0.45), wy(y + 0.45) - 16, 4, 3, "#3a3a46");
   const active = WORKING.has(status);
@@ -34,8 +34,8 @@ export function drawDesk(p: Painter, desk: Desk, color: string, status: OfficeSt
           : status === "failed"
             ? "#e05656"
             : "#5a6478";
-  p.px(wx(x + 0.9) - 1, wy(y + 0.33) - 37, 2, 22, glow);
-  if (active) p.px(wx(x + 0.9), wy(y + 0.3) - 40, 20, 26, hexA(glow, 0.18));
+  p.lit(wx(x + 0.9) - 1, wy(y + 0.33) - 37, 2, 22, glow);
+  if (active) p.lit(wx(x + 0.9), wy(y + 0.3) - 40, 20, 26, hexA(glow, 0.18));
   p.px(wx(x + 1.0), wy(y + 0.55) - 16, 26, 4, "#e4e6ee");
   p.px(wx(x + 1.0), wy(y + 0.55) - 13, 26, 1, "#a0a4b0");
   const mugX = wx(x + 1.75);

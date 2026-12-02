@@ -146,6 +146,7 @@ export class OfficeStaff {
   props(time: number, clock: number, reduceMotion: boolean): Prop[] {
     return this.people.map((person) => ({
       depth: person.actor.y,
+      lit: true,
       draw: (p: Painter) => {
         if (person.kind === "cat") drawCat(p, person.actor, time, reduceMotion);
         else {

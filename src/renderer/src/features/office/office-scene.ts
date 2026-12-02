@@ -12,8 +12,8 @@ import {
   seatOf,
 } from "./office-geometry";
 import { drawChair, drawDesk, drawEnvelope, drawStatusMark, drawWallLife } from "./office-marks";
-import { BACK_WALL, Painter, TILE_X, WORLD_H, WORLD_W, wx, wy } from "./office-paint";
-import { drawRoomSigns } from "./office-signs";
+import { BACK_WALL, darkTone, Painter, TILE_X, WORLD_H, WORLD_W, wx, wy } from "./office-paint";
+import { signProps } from "./office-signs";
 import { drawNight, drawSunlight, drawWindows, lightAt } from "./office-sky";
 import { type Actor, drawPerson, headOf, lookFor, type OfficeStatus } from "./office-sprites";
 import { OfficeStaff } from "./office-staff";
@@ -67,7 +67,10 @@ const SCREEN_POINT = { x: wx(CHANNEL_SCREEN.x), y: wy(CHANNEL_SCREEN.y) - 40 };
 /** The office: its people, their walks and envelopes, drawn on one world canvas. */
 export class OfficeScene {
   readonly world: HTMLCanvasElement;
+  /** Draws the room in the dark tone. */
   private readonly painter: Painter;
+  /** Draws the people, the windows and the marks in their own colours. */
+  private readonly plain: Painter;
   private readonly background: HTMLCanvasElement;
   private readonly skylines: Skyline[];
   private readonly props: Prop[];
@@ -77,6 +80,9 @@ export class OfficeScene {
   private readonly staff = new OfficeStaff();
   /** The room names on the signs, in the user's language; no signs show until the page sets them. */
   signs: Readonly<Record<RoomId, string>> | null = null;
+  /** The sign props of `signsBuilt`, kept so a frame does not build them again. */
+  private signList: Prop[] = [];
+  private signsBuilt: Readonly<Record<RoomId, string>> | null = null;
   /** Scene time in milliseconds. */
   private clock = 0;
 
@@ -90,8 +96,9 @@ export class OfficeScene {
     this.background.height = WORLD_H;
     const backgroundContext = this.background.getContext("2d");
     if (!context || !backgroundContext) throw new Error("Canvas 2D is not available.");
-    this.painter = new Painter(context);
-    this.skylines = drawBackground(new Painter(backgroundContext));
+    this.painter = new Painter(context, darkTone);
+    this.plain = new Painter(context);
+    this.skylines = drawBackground(new Painter(backgroundContext, darkTone));
     this.props = buildProps();
   }
 
@@ -183,10 +190,13 @@ export class OfficeScene {
     return box;
   }
 
-  /** The middle of the front edge of an agent's desk in world pixels, where its name plate goes. */
+  /**
+   * Where the bottom edge of an agent's name plate goes, in world pixels: the middle of the desk, at
+   * the foot of its front. The plate hangs on the desk, so it does not cover the row in front of it.
+   */
   plateOf(agentId: string): { x: number; y: number } | null {
     const person = this.people.get(agentId);
-    return person ? { x: wx(person.desk.x + 1), y: wy(person.desk.y + 1) + 3 } : null;
+    return person ? { x: wx(person.desk.x + 1), y: wy(person.desk.y + 1) - 4 } : null;
   }
 
   /** The agent whose head is nearest to a world point, within reach. */
@@ -274,33 +284,40 @@ export class OfficeScene {
     p.ctx.clearRect(0, 0, WORLD_W, WORLD_H);
     p.ctx.drawImage(this.background, 0, 0);
     drawSunlight(p, light, time, this.reduceMotion);
-    drawWindows(p, this.skylines, light, time);
+    drawWindows(this.plain, this.skylines, light, time);
     drawWallLife(
-      p,
+      this.plain,
       this.bars.map((bar) => ({ color: bar.color, fresh: this.clock - bar.at < 1500 })),
       hour,
       time,
     );
     const items: Prop[] = [...this.props, ...this.staff.props(time, this.clock, this.reduceMotion)];
+    if (this.signs) {
+      if (this.signsBuilt !== this.signs) {
+        this.signsBuilt = this.signs;
+        this.signList = signProps(this.signs);
+      }
+      items.push(...this.signList);
+    }
     for (const person of this.people.values()) {
       const { desk, actor } = person;
       items.push({ depth: desk.y - 0.45, draw: (painter) => drawChair(painter, desk) });
       items.push({
         depth: desk.y + 1,
-        draw: (painter) => drawDesk(painter, desk, actor.color, actor.status, light.night > 0.05),
+        // The room is dark at every hour, so the desk lamps are always on.
+        draw: (painter) => drawDesk(painter, desk, actor.color, actor.status),
       });
       items.push({
         depth: actor.y + (actor.seated ? -0.3 : 0),
+        lit: true,
         draw: (painter) => drawPerson(painter, actor, time, this.clock, this.reduceMotion),
       });
     }
     items.sort((a, b) => a.depth - b.depth);
-    for (const item of items) item.draw(p);
-    if (this.signs) drawRoomSigns(p, this.signs);
+    for (const item of items) item.draw(item.lit ? this.plain : p);
     const working = [...this.people.values()].filter((person) => person.actor.status !== "idle");
     drawNight(
       p,
-      light,
       [...this.people.values()].map((person) => ({ x: wx(person.desk.x + 1.85), y: wy(person.desk.y + 0.3) - 26 })),
       working.map((person) => ({ x: wx(person.desk.x + 0.9), y: wy(person.desk.y + 0.3) - 30 })),
     );
@@ -308,15 +325,15 @@ export class OfficeScene {
       const head = headOf(person.actor, this.clock);
       const mark =
         person.actor.status === "typing" || person.actor.status === "delegating" ? "idle" : person.actor.status;
-      drawStatusMark(p, mark, Math.round(head.x), Math.round(head.y) - 12, time);
+      drawStatusMark(this.plain, mark, Math.round(head.x), Math.round(head.y) - 12, time);
     }
     for (const envelope of this.envelopes) {
       const person = this.people.get(envelope.agentId);
       if (!person) continue;
       const head = headOf(person.actor, this.clock);
       const progress = Math.min(1, (this.clock - envelope.start) / ENVELOPE_MS);
-      if (envelope.outgoing) drawEnvelope(p, head, SCREEN_POINT, progress, envelope.tint);
-      else drawEnvelope(p, SCREEN_POINT, head, progress, envelope.tint);
+      if (envelope.outgoing) drawEnvelope(this.plain, head, SCREEN_POINT, progress, envelope.tint);
+      else drawEnvelope(this.plain, SCREEN_POINT, head, progress, envelope.tint);
     }
   }
 }

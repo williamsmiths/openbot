@@ -15,14 +15,12 @@
   font-variant-numeric: tabular-nums;
 }
 
-/* The floor keeps its own shape (800 × 490 world pixels) and is as large as the page allows, so no
- * empty band shows above or below it. */
+/* The floor keeps its own shape (800 × 490 world pixels) and is as large as the page allows. The
+ * work list, the agent card and the zoom controls sit on top of it, at its corners. */
 .office-body {
   flex: 1 1 auto;
   min-height: 0;
   display: grid;
-  grid-template-columns: minmax(0, 1fr) 17rem;
-  gap: var(--openbot-space-3);
 }
 
 .office-floor {
@@ -61,23 +59,53 @@
   overflow: hidden;
 }
 
-/* The name plate under a desk: the agent's name, and its tokens in 30 days when the server reports
- * usage. The page moves it each frame with a transform and caps its width at the desk's lane. */
+/* The name plate on the front of a desk: a status dot and the agent's name. The page moves it each
+ * frame with a transform and caps its width near the desk's width. The tokens in 30 days and the
+ * last activity open below it for the agent under the pointer and for the selected agent. */
 .office-badge {
   position: absolute;
   top: 0;
   left: 0;
-  display: grid;
-  padding: 0 var(--openbot-space-1-5) var(--openbot-space-0-5);
+  display: flex;
+  align-items: center;
+  gap: var(--openbot-space-1);
+  padding: 0 var(--openbot-space-1-5);
   font-size: var(--openbot-text-sm);
   line-height: 1.35;
   white-space: nowrap;
-  text-align: center;
   color: var(--openbot-text-primary);
   background: var(--openbot-bg-surface-raised);
   border: 1px solid var(--openbot-border-strong);
   border-top: var(--openbot-space-0-5) solid var(--office-agent);
   border-radius: var(--openbot-radius-xs);
+}
+
+.office-badge[data-open] {
+  z-index: 1;
+}
+
+.office-badge[data-stale] {
+  color: var(--openbot-text-muted);
+}
+
+.office-badge-dot {
+  flex: none;
+  width: var(--openbot-space-1-5);
+  height: var(--openbot-space-1-5);
+  border-radius: var(--openbot-radius-pill);
+  background: var(--openbot-success);
+}
+
+.office-badge[data-status="idle"] .office-badge-dot {
+  background: var(--openbot-text-muted);
+}
+
+.office-badge[data-status="waiting"] .office-badge-dot {
+  background: var(--openbot-warning-text);
+}
+
+.office-badge[data-status="failed"] .office-badge-dot {
+  background: var(--openbot-danger);
 }
 
 .office-badge-name {
@@ -87,21 +115,23 @@
 }
 
 .office-badge-meta {
-  display: flex;
-  justify-content: center;
+  position: absolute;
+  top: 100%;
+  left: 50%;
+  translate: -50% var(--openbot-space-0-5);
+  display: none;
   gap: var(--openbot-space-1-5);
-  min-width: 0;
-  overflow: hidden;
+  padding: 0 var(--openbot-space-1-5);
   font-family: var(--openbot-font-mono);
   color: var(--openbot-text-secondary);
   font-variant-numeric: tabular-nums;
+  background: var(--openbot-bg-surface-raised);
+  border: 1px solid var(--openbot-border-strong);
+  border-radius: var(--openbot-radius-xs);
 }
 
-.office-badge[data-live] {
-  color: var(--openbot-accent-text);
-  background: var(--openbot-accent-soft);
-  border-color: var(--openbot-accent);
-  border-top-color: var(--office-agent);
+.office-badge[data-open] .office-badge-meta {
+  display: flex;
 }
 
 /* The current step of a working agent, in a square speech bubble over its head. */
@@ -144,12 +174,12 @@
 
 .office-controls {
   position: absolute;
-  right: var(--openbot-space-3);
-  bottom: var(--openbot-space-3);
+  right: var(--openbot-space-2);
+  bottom: var(--openbot-space-1);
   display: flex;
   align-items: center;
   gap: var(--openbot-space-1);
-  padding: var(--openbot-space-1);
+  padding: var(--openbot-space-0-5);
   background: var(--openbot-bg-surface-raised);
   border: 1px solid var(--openbot-border);
   border-radius: var(--openbot-radius-md);
@@ -165,11 +195,11 @@
   font-variant-numeric: tabular-nums;
 }
 
-/* The card of one agent, at the top right of the floor. */
+/* The card of one agent, at the top left of the floor; the work list has the top right. */
 .office-sheet {
   position: absolute;
-  top: var(--openbot-space-3);
-  right: var(--openbot-space-3);
+  top: var(--openbot-space-2);
+  left: var(--openbot-space-2);
   width: min(20rem, calc(100% - var(--openbot-space-6)));
   max-height: calc(100% - var(--openbot-space-8) * 2);
   overflow-y: auto;
@@ -294,27 +324,44 @@
   color: var(--openbot-text-muted);
 }
 
-/* The work list beside the floor: running turns first, then the turns that just ended. */
+/* The work list at the top right of the floor: running turns first, then the turns that just ended. */
 .office-work {
-  align-self: start;
-  max-height: 100%;
-  min-height: 0;
-  overflow-y: auto;
+  position: absolute;
+  top: var(--openbot-space-2);
+  right: var(--openbot-space-2);
+  max-width: calc(100% - var(--openbot-space-4));
+  max-height: 60%;
   display: flex;
   flex-direction: column;
-  gap: var(--openbot-space-2);
-  padding: var(--openbot-space-3);
+  padding: var(--openbot-space-1);
   background: var(--openbot-bg-surface-raised);
   border: 1px solid var(--openbot-border);
   border-radius: var(--openbot-radius-md);
 }
 
-.office-work-head {
+.office-work .office-work-head {
   display: flex;
   align-items: center;
+  justify-content: flex-start;
   gap: var(--openbot-space-2);
+  width: 100%;
+  padding: var(--openbot-space-1-5) var(--openbot-space-2);
   font-size: var(--openbot-text-md);
   color: var(--openbot-text-primary);
+}
+
+.office-work[data-open] {
+  width: 17rem;
+}
+
+/* The open list scrolls in the card, so the title stays in view. */
+.office-work-body {
+  min-height: 0;
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  gap: var(--openbot-space-2);
+  padding: var(--openbot-space-1) var(--openbot-space-2) var(--openbot-space-2);
 }
 
 .office-work-head svg {
@@ -330,9 +377,14 @@
   text-align: center;
   font-size: var(--openbot-text-sm);
   font-variant-numeric: tabular-nums;
+  color: var(--openbot-text-muted);
+  background: var(--openbot-bg-surface);
+  border-radius: var(--openbot-radius-xs);
+}
+
+.office-work-count[data-busy] {
   color: var(--openbot-accent-text);
   background: var(--openbot-accent-soft);
-  border-radius: var(--openbot-radius-xs);
 }
 
 .office-work-empty {
@@ -455,14 +507,14 @@
   pointer-events: none;
 }
 
-@media (max-width: 900px) {
-  .office-body {
-    grid-template-columns: minmax(0, 1fr);
-    grid-template-rows: minmax(0, 1fr) auto;
+/* The floor, not the window, sets the space: a wide side bar makes a narrow floor in a wide window. */
+@container (max-width: 640px) {
+  .office-work {
+    max-height: 40%;
   }
 
-  .office-work {
-    max-height: 12rem;
+  .office-work[data-open] {
+    width: 13rem;
   }
 }
 

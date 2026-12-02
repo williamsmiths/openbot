@@ -17,12 +17,15 @@ export class OfficeCamera {
     return Math.min(this.width / WORLD_W, this.height / WORLD_H);
   }
 
-  /** Sets the stage size in CSS pixels. The first size fits the floor. */
+  /**
+   * Sets the stage size in CSS pixels. The first size fits the floor; a later size keeps the same
+   * share of the fitted zoom, so the floor grows and shrinks with the window.
+   */
   resize(width: number, height: number): void {
-    const first = this.width === 1;
+    const share = this.width === 1 ? 1 : this.zoom / this.fitZoom();
     this.width = Math.max(1, width);
     this.height = Math.max(1, height);
-    if (first) this.zoom = this.fitZoom();
+    this.zoom = this.fitZoom() * share;
     this.clamp();
   }
 

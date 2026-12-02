@@ -67,6 +67,39 @@ export function hueColor(hue: number, saturation = 62, lightness = 60): string {
 
 export const clamp01 = (v: number) => Math.max(0, Math.min(1, v));
 
+const TONES = new Map<string, string>();
+const COLOR_PARTS = /^rgba?\(([^)]+)\)$/;
+
+/**
+ * The dark tone of a colour: most of its hue goes, and it becomes a shade of the deep navy of the
+ * app. The floor, the walls and the furniture use it, so the office reads as one dark room and the
+ * people, the screens and the lamps are the bright parts. Accepts `#rrggbb`, `rgb()` and `rgba()`.
+ */
+export function darkTone(color: string): string {
+  const known = TONES.get(color);
+  if (known) return known;
+  let alpha = 1;
+  let rgb: number[];
+  if (color.startsWith("#")) rgb = channels(color);
+  else {
+    const parts = COLOR_PARTS.exec(color)?.[1]?.split(",").map(Number) ?? [];
+    rgb = [parts[0] ?? 0, parts[1] ?? 0, parts[2] ?? 0];
+    alpha = parts[3] ?? 1;
+  }
+  const [r = 0, g = 0, b = 0] = rgb;
+  const light = 0.3 * r + 0.59 * g + 0.11 * b;
+  // The curve makes the mid tones darker, so the light parts of the room stand out from the floor.
+  const curve = (light / 255) ** 0.35;
+  const part = (value: number, scale: number, base: number) =>
+    Math.round(base + Math.max(0, light + (value - light) * TONE_HUE) * curve * scale);
+  const toned = `rgba(${part(r, 0.15, 7)},${part(g, 0.24, 14)},${part(b, 0.32, 22)},${alpha})`;
+  TONES.set(color, toned);
+  return toned;
+}
+
+/** How much of its own hue a toned colour keeps. */
+const TONE_HUE = 0.55;
+
 /** A seeded random number generator, so the skyline looks the same on every open. */
 export function seeded(seed: number): () => number {
   let state = seed;
@@ -76,12 +109,20 @@ export function seeded(seed: number): () => number {
   };
 }
 
-/** Draws pixel shapes on one 2D context. */
+/** Draws pixel shapes on one 2D context. With `tone`, every shape except `lit` gets that tone. */
 export class Painter {
-  constructor(readonly ctx: CanvasRenderingContext2D) {}
+  constructor(
+    readonly ctx: CanvasRenderingContext2D,
+    private readonly tone?: (color: string) => string,
+  ) {}
 
   /** A crisp rectangle at whole pixels. */
   px(x: number, y: number, w: number, h: number, color: string): void {
+    this.lit(x, y, w, h, this.tone ? this.tone(color) : color);
+  }
+
+  /** A rectangle that keeps its colour on a toned painter: a screen, a lamp, an agent's colour. */
+  lit(x: number, y: number, w: number, h: number, color: string): void {
     this.ctx.fillStyle = color;
     this.ctx.fillRect(Math.round(x), Math.round(y), Math.round(w), Math.round(h));
   }

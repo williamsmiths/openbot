@@ -37,7 +37,13 @@ const ROOMS: Record<RoomId, Room> = {
   lounge: { door: 23.4, top: false, lane: 18.6 },
 };
 
-/** The desks in fill order. The first agent of the list gets the first desk. */
+/**
+ * The desks in fill order. The first agent of the list gets the first desk.
+ *
+ * A top room has one row of desks only: a second row there puts the step bubble of the front agent
+ * on the name plate of the agent behind it. The Engineering room has two rows with more space
+ * between them.
+ */
 export const DESK_SLOTS: readonly { room: RoomId; x: number; y: number }[] = [
   { room: "lead", x: 8.6, y: 2.2 },
   { room: "lead", x: 11.6, y: 2.2 },
@@ -47,10 +53,10 @@ export const DESK_SLOTS: readonly { room: RoomId; x: number; y: number }[] = [
   { room: "review", x: 22.5, y: 2.2 },
   { room: "dev", x: 10.4, y: 14.6 },
   { room: "dev", x: 18.6, y: 14.6 },
-  { room: "dev", x: 12.4, y: 19.4 },
+  { room: "dev", x: 10.4, y: 19.4 },
   { room: "dev", x: 17.0, y: 19.4 },
-  { room: "research", x: 1.4, y: 4.9 },
-  { room: "review", x: 19.3, y: 4.9 },
+  { room: "dev", x: 13.4, y: 14.6 },
+  { room: "dev", x: 13.7, y: 19.4 },
   { room: "lounge", x: 22.6, y: 19.4 },
   { room: "lounge", x: 25.8, y: 19.4 },
   { room: "lounge", x: 28.6, y: 19.4 },
@@ -89,7 +95,7 @@ export function assignDesks(agents: readonly { id: string; text: string }[]): Ma
   return desks;
 }
 
-/** Where each room's sign hangs: over its door, on the glass wall at the corridor. */
+/** The door of each room on the glass wall at the corridor; the room's sign hangs beside it. */
 export const ROOM_SIGNS: readonly (readonly [RoomId, Point])[] = (
   ["research", "lead", "review", "pantry", "lobby", "dev", "lounge"] as const
 ).map((id) => [id, { x: ROOMS[id].door, y: ROOMS[id].top ? 9 : 12 }]);

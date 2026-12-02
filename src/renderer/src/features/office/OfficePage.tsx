@@ -34,6 +34,8 @@ const SHOWS_STEP: ReadonlySet<OfficeStatus> = new Set([
   "failed",
 ]);
 
+const DAY_MS = 24 * 60 * 60 * 1000;
+
 const ROOM_NAME = {
   research: "app.office.room.research",
   lead: "app.office.room.lead",
@@ -57,6 +59,8 @@ export function OfficePage(props: { serverId: string }) {
   const camera = new OfficeCamera();
   const [selected, setSelected] = createSignal<string | null>(null);
   const [following, setFollowing] = createSignal(false);
+  // The person under the pointer: its name plate opens and shows the tokens and the last activity.
+  const [hovered, setHovered] = createSignal<string | null>(null);
   let focus: string | null = null;
 
   const people = createMemo(() =>
@@ -124,6 +128,11 @@ export function OfficePage(props: { serverId: string }) {
   const ago = (agent: { updatedAt?: string | null | undefined; time: string }) => {
     const at = agent.updatedAt ? Date.parse(agent.updatedAt) : Number.NaN;
     return Number.isNaN(at) ? agent.time : agoAt(at);
+  };
+  /** True for an agent with no activity in the last day: its name plate is dim. */
+  const stale = (agent: { updatedAt?: string | null | undefined }) => {
+    const at = agent.updatedAt ? Date.parse(agent.updatedAt) : Number.NaN;
+    return !Number.isNaN(at) && now() - at > DAY_MS;
   };
   const working = createMemo<OfficeWorkRow[]>(() =>
     people()
@@ -224,8 +233,8 @@ export function OfficePage(props: { serverId: string }) {
       camera.approach(scene.headOf(selected() ?? focus ?? ""));
       camera.present(context, scene.world, ratio);
       if (zoomLabel) zoomLabel.textContent = `${camera.percent()}%`;
-      // Each desk's name plate sits under its front edge and is at most as wide as the desk's lane.
-      const plateWidth = `${Math.round(camera.scale(TILE_X * 3.1))}px`;
+      // Each desk's name plate hangs on the front of the desk and is not much wider than the desk.
+      const plateWidth = `${Math.round(camera.scale(TILE_X * 2.9))}px`;
       for (const [id, bubble] of steps) {
         const head = scene.headOf(id);
         if (!bubble.isConnected || !head) {
@@ -243,7 +252,7 @@ export function OfficePage(props: { serverId: string }) {
           continue;
         }
         const point = camera.toScreen(plate.x, plate.y);
-        const transform = `translate(${Math.round(point.x)}px, ${Math.round(point.y)}px) translateX(-50%)`;
+        const transform = `translate(${Math.round(point.x)}px, ${Math.round(point.y)}px) translate(-50%, -100%)`;
         if (badge.style.transform !== transform) badge.style.transform = transform;
         if (badge.style.maxWidth !== plateWidth) badge.style.maxWidth = plateWidth;
       }
@@ -292,7 +301,13 @@ export function OfficePage(props: { serverId: string }) {
   };
   const onPointerMove = (event: PointerEvent) => {
     const point = pointers.get(event.pointerId);
-    if (!point) return;
+    if (!point) {
+      if (!canvas || event.pointerType !== "mouse") return;
+      const rect = canvas.getBoundingClientRect();
+      const world = camera.toWorld(event.clientX - rect.left, event.clientY - rect.top);
+      setHovered(scene.pick(world.x, world.y));
+      return;
+    }
     const dx = event.clientX - point.x;
     const dy = event.clientY - point.y;
     pointers.set(event.pointerId, { x: event.clientX, y: event.clientY });
@@ -344,6 +359,7 @@ export function OfficePage(props: { serverId: string }) {
               onPointerDown={onPointerDown}
               onPointerMove={onPointerMove}
               onPointerUp={onPointerUp}
+              onPointerLeave={() => setHovered(null)}
               onPointerCancel={(event) => {
                 pointers.delete(event.pointerId);
                 pinch = 0;
@@ -355,9 +371,12 @@ export function OfficePage(props: { serverId: string }) {
                   <span
                     class="office-badge"
                     style={{ "--office-agent": person().color }}
-                    data-live={person().status !== "idle" ? "" : undefined}
+                    data-status={person().status}
+                    data-stale={person().status === "idle" && stale(person().agent) ? "" : undefined}
+                    data-open={hovered() === person().agent.id || selected() === person().agent.id ? "" : undefined}
                     ref={(element) => badges.set(person().agent.id, element)}
                   >
+                    <span class="office-badge-dot" />
                     <span class="office-badge-name">{person().agent.name}</span>
                     <span class="office-badge-meta">
                       <Show when={usage.phase === "ready"}>
@@ -400,6 +419,16 @@ export function OfficePage(props: { serverId: string }) {
                 />
               )}
             </Show>
+            <OfficeWorkList
+              active={working()}
+              recent={recent()}
+              selected={selected()}
+              onPick={(id) => {
+                setSelected(id);
+                focus = id;
+                syncFollow(true);
+              }}
+            />
             <div class="office-controls">
               <span class="office-zoom" ref={zoomLabel} />
               <IconButton
@@ -437,16 +466,6 @@ export function OfficePage(props: { serverId: string }) {
             </div>
           </div>
         </div>
-        <OfficeWorkList
-          active={working()}
-          recent={recent()}
-          selected={selected()}
-          onPick={(id) => {
-            setSelected(id);
-            focus = id;
-            syncFollow(true);
-          }}
-        />
       </div>
       <footer class="office-footer">
         <span class="office-legend-title">{t("app.office.legend")}</span>

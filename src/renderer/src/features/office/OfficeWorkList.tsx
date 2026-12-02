@@ -1,6 +1,6 @@
-import { Button, CircleCheck, ListChecks } from "@openbot/ui";
+import { Button, ChevronDown, ChevronUp, CircleCheck, ListChecks } from "@openbot/ui";
 import { useText } from "@openbot/ui/text";
-import { For, Show } from "solid-js";
+import { createSignal, For, Show } from "solid-js";
 import { STATUS_LABEL } from "./office-model";
 import type { OfficeStatus } from "./office-sprites";
 
@@ -21,7 +21,10 @@ export interface OfficeDoneRow {
   when: string;
 }
 
-/** The work list beside the floor: what each agent does now, then the turns that just ended. */
+/**
+ * The work list on the floor: what each agent does now, then the turns that just ended. It starts
+ * closed, as a title with a count, because the open list covers the Pantry.
+ */
 export function OfficeWorkList(props: {
   active: readonly OfficeWorkRow[];
   recent: readonly OfficeDoneRow[];
@@ -29,13 +32,40 @@ export function OfficeWorkList(props: {
   onPick: (agentId: string) => void;
 }) {
   const { t } = useText();
+  const [open, setOpen] = createSignal(false);
   return (
-    <aside class="office-work" aria-label={t("app.office.work.title")}>
-      <header class="office-work-head">
+    <aside class="office-work" data-open={open() ? "" : undefined} aria-label={t("app.office.work.title")}>
+      <Button
+        variant="ghost"
+        class="office-work-head"
+        aria-expanded={open() ? "true" : "false"}
+        onClick={() => setOpen(!open())}
+      >
         <ListChecks aria-hidden="true" />
         <strong>{t("app.office.work.title")}</strong>
-        <span class="office-work-count">{props.active.length}</span>
-      </header>
+        <span class="office-work-count" data-busy={props.active.length > 0 ? "" : undefined}>
+          {props.active.length}
+        </span>
+        <Show when={open()} fallback={<ChevronDown aria-hidden="true" />}>
+          <ChevronUp aria-hidden="true" />
+        </Show>
+      </Button>
+      <Show when={open()}>
+        <OfficeWorkRows active={props.active} recent={props.recent} selected={props.selected} onPick={props.onPick} />
+      </Show>
+    </aside>
+  );
+}
+
+function OfficeWorkRows(props: {
+  active: readonly OfficeWorkRow[];
+  recent: readonly OfficeDoneRow[];
+  selected: string | null;
+  onPick: (agentId: string) => void;
+}) {
+  const { t } = useText();
+  return (
+    <div class="office-work-body">
       <Show when={props.active.length > 0} fallback={<p class="office-work-empty">{t("app.office.work.empty")}</p>}>
         <ul class="office-work-list">
           <For each={props.active} keyed={(row) => row.id}>
@@ -86,6 +116,6 @@ export function OfficeWorkList(props: {
           </For>
         </ul>
       </Show>
-    </aside>
+    </div>
   );
 }
