@@ -13,6 +13,7 @@ export type WindowPage =
   | "schedule"
   | "workflows"
   | "usage"
+  | "office"
   | "library"
   | "marketplace"
   | "settings"
@@ -217,6 +218,11 @@ const context = createSimpleContext({
         leavePricing();
         const serverId = activeServerId();
         if (serverId) usage.openLibrary(serverId, source);
+      },
+      openOffice(source: HTMLElement | null) {
+        leavePricing();
+        const serverId = activeServerId();
+        if (serverId) usage.openOffice(serverId, source);
       },
       openSettings(source: HTMLElement | null) {
         leavePricing();

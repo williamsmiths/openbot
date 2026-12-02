@@ -2,6 +2,7 @@ import { AppLogo, type AppLogoVariant, ProviderLogo } from "@openbot/brand";
 import { usageTone } from "@openbot/team-client/plan-limits";
 import {
   Bot,
+  Building2,
   Button,
   CalendarClock,
   ChartArea,
@@ -284,6 +285,7 @@ export type PageRailPage =
   | "tasks"
   | "schedule"
   | "usage"
+  | "office"
   | "library"
   | "marketplace"
   | "settings";
@@ -295,6 +297,7 @@ export const PAGE_RAIL_PINNABLE_PAGES = [
   "tasks",
   "schedule",
   "usage",
+  "office",
   "library",
 ] as const satisfies readonly PageRailPage[];
 export type PageRailPinnablePage = (typeof PAGE_RAIL_PINNABLE_PAGES)[number];
@@ -324,6 +327,8 @@ export interface PageRailProps {
   /** Absent where there is no schedule page. */
   onSchedule?: ((button: HTMLElement) => void) | undefined;
   onUsage: (button: HTMLElement) => void;
+  /** Absent where there is no office page, such as the web client. */
+  onOffice?: ((button: HTMLElement) => void) | undefined;
   /** Absent where the server keeps no files, such as the web client. */
   onLibrary?: ((button: HTMLElement) => void) | undefined;
   /** Absent while Marketplace cannot open. */
@@ -492,6 +497,8 @@ export function PageRail(props: PageRailProps) {
       });
     }
     list.push({ id: "usage", label: t("app.rail.usage"), icon: ChartArea, open: props.onUsage });
+    const onOffice = props.onOffice;
+    if (onOffice) list.push({ id: "office", label: t("app.rail.office"), icon: Building2, open: onOffice });
     const onLibrary = props.onLibrary;
     if (onLibrary) {
       list.push({ id: "library", label: t("app.rail.library"), icon: GalleryVerticalEnd, open: onLibrary });

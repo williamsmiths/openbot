@@ -1,6 +1,6 @@
 import { useText } from "@openbot/ui/text";
 import { Loading, Match, Show, Switch } from "solid-js";
-import { AgentUsagePanel, LibraryPanel, WorkflowsPage } from "../../lazy-views";
+import { AgentUsagePanel, LibraryPanel, OfficePage, WorkflowsPage } from "../../lazy-views";
 import { SkillsMarketplace } from "../../WorkspaceOverlays";
 import { SchedulePanel } from "../schedule/SchedulePanel";
 import { useServers } from "../servers/servers-context";
@@ -59,6 +59,11 @@ export function WindowPageView() {
             <Match when={usage.state.view === "workflows"}>
               <Loading>
                 <WorkflowsPage serverId={serverId()} />
+              </Loading>
+            </Match>
+            <Match when={usage.state.view === "office"}>
+              <Loading>
+                <OfficePage serverId={serverId()} />
               </Loading>
             </Match>
             <Match when={usage.state.view === "library"}>

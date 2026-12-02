@@ -54,6 +54,7 @@
 @import "@openbot/ui/features/usage/cursor-usage-hud.css";
 @import "./features/usage/usage.css";
 @import "./features/schedule/schedule.css";
+@import "./features/office/office.css";
 @import "@openbot/ui/features/tasks/tasks.css";
 @import "@openbot/ui/styles/chart.css";
 @import "@openbot/ui/features/files/files.css";

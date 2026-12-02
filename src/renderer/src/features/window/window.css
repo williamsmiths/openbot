@@ -757,7 +757,9 @@
       .routine-planner-error,
       .marketplace-nav,
       .skills-marketplace-body,
-      .hosted-pricing-scroll
+      .hosted-pricing-scroll,
+      .office-stage,
+      .office-footer
     ) {
     pointer-events: auto;
   }

@@ -1,0 +1,236 @@
+/* The office page: a header, the pixel floor that fills the pane, and a legend below it. */
+.office-page {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  min-height: 0;
+  background: var(--openbot-bg-canvas);
+  padding: var(--openbot-space-4) var(--openbot-space-6) var(--openbot-space-4);
+  gap: var(--openbot-space-3);
+}
+
+.office-total {
+  font-size: var(--openbot-text-sm);
+  color: var(--openbot-text-secondary);
+  font-variant-numeric: tabular-nums;
+}
+
+.office-stage {
+  position: relative;
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow: hidden;
+  border: 1px solid var(--openbot-border);
+  border-radius: var(--openbot-radius-card);
+  background: var(--openbot-bg-surface);
+}
+
+.office-canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  display: block;
+  cursor: grab;
+  touch-action: none;
+}
+
+.office-canvas:active {
+  cursor: grabbing;
+}
+
+.office-overlay {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  overflow: hidden;
+}
+
+/* A token badge beside a head. The page moves it each frame with a transform. */
+.office-badge {
+  position: absolute;
+  top: 0;
+  left: 0;
+  margin-top: calc(-1 * var(--openbot-space-2));
+  padding: 0 var(--openbot-space-1);
+  font-family: var(--openbot-font-mono);
+  font-size: var(--openbot-text-sm);
+  line-height: 1.4;
+  white-space: nowrap;
+  color: var(--openbot-text-primary);
+  background: var(--openbot-bg-surface-raised);
+  border: 1px solid var(--openbot-border-strong);
+  border-radius: var(--openbot-radius-xs);
+  font-variant-numeric: tabular-nums;
+}
+
+.office-badge[data-live] {
+  color: var(--openbot-accent-text);
+  background: var(--openbot-accent-soft);
+  border-color: var(--openbot-accent);
+}
+
+.office-empty {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  margin: 0;
+  font-size: var(--openbot-text-md);
+  color: var(--openbot-text-secondary);
+  pointer-events: none;
+}
+
+.office-controls {
+  position: absolute;
+  right: var(--openbot-space-3);
+  bottom: var(--openbot-space-3);
+  display: flex;
+  align-items: center;
+  gap: var(--openbot-space-1);
+  padding: var(--openbot-space-1);
+  background: var(--openbot-bg-surface-raised);
+  border: 1px solid var(--openbot-border);
+  border-radius: var(--openbot-radius-md);
+}
+
+.office-zoom {
+  min-width: 3.5em;
+  padding: 0 var(--openbot-space-1);
+  font-family: var(--openbot-font-mono);
+  font-size: var(--openbot-text-sm);
+  color: var(--openbot-text-secondary);
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+
+/* The card of one agent, at the top right of the floor. */
+.office-sheet {
+  position: absolute;
+  top: var(--openbot-space-3);
+  right: var(--openbot-space-3);
+  width: min(20rem, calc(100% - var(--openbot-space-6)));
+  max-height: calc(100% - var(--openbot-space-8) * 2);
+  overflow-y: auto;
+  display: grid;
+  gap: var(--openbot-space-3);
+  padding: var(--openbot-space-3);
+  background: var(--openbot-bg-surface-raised);
+  border: 1px solid var(--openbot-border-strong);
+  border-top: var(--openbot-space-1) solid var(--office-agent);
+  border-radius: var(--openbot-radius-md);
+}
+
+.office-sheet-head {
+  display: flex;
+  align-items: center;
+  gap: var(--openbot-space-2);
+}
+
+.office-sheet-swatch {
+  flex: none;
+  width: var(--openbot-space-6);
+  height: var(--openbot-space-6);
+  border-radius: var(--openbot-radius-xs);
+  background: var(--office-agent);
+}
+
+.office-sheet-name {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+
+.office-sheet-name strong {
+  display: block;
+  font-size: var(--openbot-text-md);
+  color: var(--openbot-text-primary);
+}
+
+.office-sheet-name small {
+  display: block;
+  font-size: var(--openbot-text-sm);
+  color: var(--openbot-text-secondary);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.office-sheet-facts {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  gap: var(--openbot-space-1) var(--openbot-space-3);
+  margin: 0;
+  font-size: var(--openbot-text-sm);
+}
+
+.office-sheet-facts dt {
+  color: var(--openbot-text-muted);
+}
+
+.office-sheet-facts dd {
+  margin: 0;
+  min-width: 0;
+  color: var(--openbot-text-primary);
+  overflow-wrap: anywhere;
+}
+
+.office-sheet-status {
+  padding: 0 var(--openbot-space-1-5);
+  border-radius: var(--openbot-radius-xs);
+  background: var(--openbot-bg-control);
+}
+
+.office-sheet-status[data-status="thinking"],
+.office-sheet-status[data-status="typing"],
+.office-sheet-status[data-status="running"],
+.office-sheet-status[data-status="delegating"] {
+  color: var(--openbot-accent-text);
+  background: var(--openbot-accent-soft);
+}
+
+.office-sheet-status[data-status="failed"] {
+  color: var(--openbot-danger-text);
+  background: var(--openbot-danger-soft);
+}
+
+.office-sheet-step {
+  color: var(--openbot-text-secondary);
+}
+
+.office-footer {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--openbot-space-2) var(--openbot-space-4);
+  font-size: var(--openbot-text-sm);
+  color: var(--openbot-text-secondary);
+}
+
+.office-legend-title {
+  color: var(--openbot-text-muted);
+}
+
+.office-legend {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--openbot-space-1-5);
+}
+
+.office-legend::before {
+  content: "";
+  width: var(--openbot-space-2);
+  height: var(--openbot-space-2);
+  border-radius: var(--openbot-radius-xs);
+  background: var(--office-dot);
+}
+
+.office-more {
+  margin-left: auto;
+  color: var(--openbot-text-muted);
+}
+
+@media (max-width: 720px) {
+  .office-page {
+    padding: var(--openbot-space-3);
+  }
+}

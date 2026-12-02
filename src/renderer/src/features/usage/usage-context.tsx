@@ -6,7 +6,7 @@ import { useServers } from "../servers/servers-context";
  * The host pane over the middle of the workspace: the usage report, the routine schedule, the
  * tasks, the workflows or the Library. One state holds them, so each path that uncovers the conversation closes any of them.
  */
-type HostPaneView = "usage" | "schedule" | "tasks" | "workflows" | "library";
+type HostPaneView = "usage" | "schedule" | "tasks" | "workflows" | "library" | "office";
 
 const context = createSimpleContext({
   name: "UsageProvider",
@@ -58,6 +58,10 @@ const context = createSimpleContext({
       open("library", serverId, source);
     }
 
+    function openOffice(serverId: string, source: HTMLElement | null) {
+      open("office", serverId, source);
+    }
+
     /**
      * An open report follows the host the user switches to.
      *
@@ -99,6 +103,7 @@ const context = createSimpleContext({
       workflowRequest,
       takeWorkflowRequest: () => setWorkflowRequest(undefined),
       openLibrary,
+      openOffice,
       closeUsage() {
         clear();
         queueMicrotask(() => {
