@@ -337,10 +337,10 @@ export class HarnessProjectService {
     // A name that reads as an option would be taken for one by the harness tool (REV-CP-001 F-07).
     if (!slug || input.name.trim().startsWith("-")) return { slug, ...none, problem: "bad-name" };
     const registered = (await this.#projects()).find((project) => project.slug === slug) ?? null;
-    // A registered project resumes on its own folder; the folder field no longer matters.
-    if (registered && !registered.repo)
-      return { slug, ...none, problem: "refused", detail: `${slug} has no folder recorded in the harness`, registered };
-    if (registered) return { slug, ...none, folder: registered.repo, problem: null, registered };
+    // A registered project resumes on its own folder; the folder field no longer matters. One that a failed
+    // first run left without a folder resumes like a new one on the folder typed now: the harness tool finds
+    // it by slug and creates nothing twice.
+    if (registered?.repo) return { slug, ...none, folder: registered.repo, problem: null, registered };
     const typed = input.path?.trim() ?? "";
     if (!typed) {
       if (input.mode === "existing") return { slug, ...none, problem: "no-path" };
