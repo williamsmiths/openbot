@@ -37,6 +37,9 @@ function localIosConfig(config) {
     ios: {
       ...ios,
       bundleIdentifier: process.env.KONG_IOS_BUNDLE_ID || "com.kongcowork.mobile",
+      // The home-screen name is "kongbot", so the phone app is not confused with the kongCowork
+      // desktop app. `name` stays "kongCowork": it names the Xcode workspace and scheme.
+      infoPlist: { ...ios.infoPlist, CFBundleDisplayName: "kongbot" },
     },
   };
 }
