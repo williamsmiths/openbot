@@ -2177,7 +2177,11 @@ export async function createApplicationServices({
   );
   /** The plan storage of a hosted server, set after its sign-in. The agent instructions name it. */
   let hostedStorageGb: number | null = null;
+  // `harness-project-v1`: advertised only while the harness Owner tool, leads, kch and socket exist.
+  // Before `new AgentService`, which opens a V5 Lead's file links in the V5 project folders.
+  const harnessProject = new HarnessProjectService();
   const service: AgentService = new AgentService({
+    projectFolders: (agentId) => harnessProject.projectFolders(agentId),
     store,
     mailbox,
     browser,
@@ -2894,8 +2898,6 @@ export async function createApplicationServices({
   const kongGithub = new KongCompanion();
   // `project-memory-v1`: advertised only while the harness owner socket exists.
   const projectMemory = new ProjectMemoryProxy();
-  // `harness-project-v1`: advertised only while the harness Owner tool, leads, kch and socket exist.
-  const harnessProject = new HarnessProjectService();
   teardown.push(TEARDOWN_ORDER.machineAlerts, "the machine monitor", () => machineDetails.close());
   ingressHostId = () => teamStore.getIdentity()?.serverId ?? null;
   signalIngress.reconnect();

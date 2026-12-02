@@ -401,6 +401,11 @@ export interface AgentServiceOptions {
    * Absent, each agent gets each enabled server.
    */
   mcpAgentAccess?: (mcpServerId: string, agentId: string | null) => boolean;
+  /**
+   * The repository folders of the V5 projects when the agent is a V5 Lead, else none. The local user and
+   * an owner or admin open the agent's file links there too, because the agent works there. Never fails.
+   */
+  projectFolders?: (agentId: string) => Effect.Effect<readonly string[]>;
   /** The saved server that a Marketplace app installs, for an agent that suggests the app. */
   marketplaceAppServer?: (appId: string) => MarketplaceAppServer | null;
   /** This build's version and system, which `send_feedback` adds to a bug report or an idea. */
@@ -618,6 +623,7 @@ export class AgentService extends EventEmitter<AgentServiceEvents> {
   readonly routineRecords: RoutineRecords;
   readonly #mcp: McpGateway;
   readonly #mcpAgentAccess: AgentServiceOptions["mcpAgentAccess"];
+  readonly #projectFolders: AgentServiceOptions["projectFolders"];
   readonly #clearPictureBackground: AgentServiceOptions["clearPictureBackground"];
   readonly #providers: ProviderRuntime;
   readonly #providerUseChanges = Semaphore.makeUnsafe(1);
@@ -670,6 +676,7 @@ export class AgentService extends EventEmitter<AgentServiceEvents> {
   constructor(options: AgentServiceOptions) {
     super();
     this.#mcpAgentAccess = options.mcpAgentAccess;
+    this.#projectFolders = options.projectFolders;
     this.#clearPictureBackground = options.clearPictureBackground;
     const {
       store,
@@ -4750,7 +4757,7 @@ export class AgentService extends EventEmitter<AgentServiceEvents> {
   ) {
     const agent = yield* lifecycleStep("find workspace agent", () => this.#agentForFile(agentId));
     return yield* resolveWorkspaceFile(agent, inputPath, {
-      ...localWorkspaceAccess(agent),
+      ...this.#localWorkspaceAccess(agent),
       ...(options.exactPath
         ? { exactPath: true }
         : {
@@ -4785,12 +4792,21 @@ export class AgentService extends EventEmitter<AgentServiceEvents> {
     inputPath: string,
   ) {
     const agent = yield* lifecycleStep("find workspace agent", () => this.#agentForFile(agentId));
-    return yield* listWorkspaceDirectory(agent, inputPath, localWorkspaceAccess(agent)).pipe(
+    return yield* listWorkspaceDirectory(agent, inputPath, this.#localWorkspaceAccess(agent)).pipe(
       Effect.mapError(
         (failure) => new AgentLifecycleFailed({ operation: "list local workspace directory", cause: failure.cause }),
       ),
     );
   }).bind(this);
+
+  /** {@link localWorkspaceAccess} and the V5 project folders, which are read only when a path is missing. */
+  #localWorkspaceAccess(agent: AgentSummary) {
+    const projectFolders = this.#projectFolders;
+    return {
+      ...localWorkspaceAccess(agent),
+      ...(projectFolders ? { projectRoots: Effect.suspend(() => projectFolders(agent.id)) } : {}),
+    };
+  }
 
   #agentForFile(agentId: string): AgentSummary {
     const agent = this.#store.list().find((candidate) => candidate.id === agentId);

@@ -156,6 +156,11 @@ function refuse(reason: WorkspacePathRefused["reason"], message: string, memberM
 interface WorkspacePathAccess {
   allowOutside?: boolean;
   allowedRoots?: readonly string[];
+  /**
+   * More folders that open like `allowedRoots`: the repositories of the V5 projects of a V5 Lead, where
+   * the agent works and which its file links name. It runs only when the workspace has nothing at a path.
+   */
+  projectRoots?: Effect.Effect<readonly string[]>;
 }
 
 /** Resolves a path that a message or the model wrote to a real path, with the workspace containment check. */
@@ -177,7 +182,11 @@ const resolveWorkspacePath = Effect.fn("Workspace.resolveWorkspacePath")(functio
   const memberMessage = sourceText("error.backend.workspacePathMissingForMember", { path: inputPath });
   // A file in the workspace does not read the added folders, so a stale network share among them does
   // not delay it. A path that is missing reads them once, for the search and for the access check.
-  const readAllowedRoots = yield* Effect.cached(realRoots(options.allowedRoots ?? []));
+  const readAllowedRoots = yield* Effect.cached(
+    (options.projectRoots ?? Effect.succeed([])).pipe(
+      Effect.flatMap((projectRoots) => realRoots([...(options.allowedRoots ?? []), ...projectRoots])),
+    ),
+  );
   const resolvedPath = yield* realpathWithLegacyRoot(agent, candidatePath).pipe(
     Effect.catch((error) => {
       // The literal path goes first, so a real file named `notes:2` still opens.

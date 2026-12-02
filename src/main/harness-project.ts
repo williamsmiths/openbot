@@ -31,7 +31,7 @@ import {
   type HarnessProjectSummary,
 } from "@openbot/contracts/team-protocol/harness-project-v1";
 import { sourceText } from "@openbot/i18n/source";
-import { type Effect, Schema } from "effect";
+import { Effect, Schema } from "effect";
 import { causeHelpers } from "../backend/effect-boundary";
 import {
   harnessChannelInstructions,
@@ -162,6 +162,8 @@ export class HarnessProjectService {
   readonly #paths: HarnessProjectPaths;
   readonly #run: RunCommand;
   #cached: { ok: boolean; at: number } | null = null;
+  /** The last read of the project folders, shared by the links that open at the same time. */
+  #folders: { at: number; value: Promise<string[]> } | null = null;
   /** One register per project at a time: a client that times out and retries must not run the tool twice. */
   readonly #registering = new Map<string, Promise<HarnessProjectRegistration>>();
 
@@ -190,6 +192,40 @@ export class HarnessProjectService {
 
   state(): Effect.Effect<HarnessProjectState, HarnessProjectFailure> {
     return io(() => this.#state());
+  }
+
+  /**
+   * The repository folders of the registered V5 projects when `agentId` is one of the V5 Leads, else
+   * none. A Lead works in these folders and names its files relative to them, so its file links open
+   * there. A missing harness or a failed status read gives none.
+   */
+  projectFolders(agentId: string): Effect.Effect<readonly string[]> {
+    return io(async () => {
+      // Only the tool and the leads file: `--status` reads the saved projects, not the harness daemon.
+      if (
+        !existsSync(this.#paths.addProject) ||
+        !(await this.#leads().then((leads) => Object.values(leads))).includes(agentId)
+      )
+        return [];
+      // One read for many links at once; a project registered later opens after a few seconds.
+      const now = Date.now();
+      if (!this.#folders || now - this.#folders.at >= AVAILABLE_CACHE_MS) {
+        this.#folders = { at: now, value: this.#projectFolders().catch(() => []) };
+      }
+      return this.#folders.value;
+    }).pipe(Effect.orElseSucceed((): readonly string[] => []));
+  }
+
+  /** The repositories of all registered projects, without the home folder or a protected folder. */
+  async #projectFolders(): Promise<string[]> {
+    const { home } = this.#paths;
+    const blocked = PROTECTED.map((name) => join(home, name));
+    const safe = (root: string) =>
+      isAbsolute(root) &&
+      root !== home &&
+      !blocked.some((protectedPath) => inside(root, protectedPath) || inside(protectedPath, root));
+    const projects = await this.#projects();
+    return [...new Set(projects.flatMap((project) => [project.repo, ...project.repos]).filter(safe))];
   }
 
   inspect(input: HarnessProjectInput): Effect.Effect<HarnessProjectInspection, HarnessProjectFailure> {
@@ -237,6 +273,10 @@ export class HarnessProjectService {
         : "";
       return kickoff && kickoff.length <= HARNESS_PROJECT_TEXT_MAX ? { ...summary, kickoff } : summary;
     });
+    return { available: true, leads: await this.#leads(), projects };
+  }
+
+  async #leads(): Promise<HarnessProjectState["leads"]> {
     const leads: HarnessProjectState["leads"] = {};
     // A missing or broken leads file leaves the leads empty; the dialog then cannot offer V5 Team.
     const parsed = parseRecord(await readFile(this.#leadsFile(), "utf8").catch(() => ""));
@@ -244,7 +284,7 @@ export class HarnessProjectService {
       const lead = parsed?.[role];
       if (isDynamicRecord(lead) && isString(lead.agent)) leads[role] = lead.agent;
     }
-    return { available: true, leads, projects };
+    return leads;
   }
 
   async #projects(): Promise<RegisteredProject[]> {
