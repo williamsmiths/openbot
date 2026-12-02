@@ -7,3 +7,9 @@
   person to see its model and its current step, or to open its chat. You can zoom, drag and follow
   the active agent. The light follows the time on your computer. On a joined server the token badges
   show when the server reports usage.
+- The Office page has a Work list beside the floor. It shows what each agent does now and the turns
+  that just ended. Click a row to go to that agent's desk.
+- Wooden signs over the doors show the room names. A receptionist, a waiter, a cleaner and a cat
+  move around the floor. They are decoration only: they use no tokens and you cannot click them.
+- While the Office page is open, provider update offers do not cover the floor. They show again on
+  the other pages.

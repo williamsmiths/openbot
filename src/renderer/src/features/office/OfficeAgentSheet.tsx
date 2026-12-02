@@ -12,6 +12,7 @@ export function OfficeAgentSheet(props: {
   status: OfficeStatus;
   step: string | undefined;
   tokens: number | undefined;
+  lastActive: string;
   onOpenChat: () => void;
   onClose: () => void;
 }) {
@@ -44,6 +45,8 @@ export function OfficeAgentSheet(props: {
             {t(STATUS_LABEL[props.status])}
           </span>
         </dd>
+        <dt>{t("app.office.lastActive")}</dt>
+        <dd>{props.lastActive}</dd>
         <dt>{t("app.office.step")}</dt>
         <dd class="office-sheet-step">{props.step || t("app.office.noStep")}</dd>
       </dl>

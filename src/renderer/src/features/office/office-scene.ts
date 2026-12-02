@@ -6,20 +6,26 @@ import {
   type Desk,
   type Point,
   pantrySpot,
+  type RoomId,
   route,
   type Spot,
   seatOf,
 } from "./office-geometry";
 import { drawChair, drawDesk, drawEnvelope, drawStatusMark, drawWallLife } from "./office-marks";
-import { Painter, WORLD_H, WORLD_W, wx, wy } from "./office-paint";
+import { BACK_WALL, Painter, TILE_X, WORLD_H, WORLD_W, wx, wy } from "./office-paint";
+import { drawRoomSigns } from "./office-signs";
 import { drawNight, drawSunlight, drawWindows, lightAt } from "./office-sky";
 import { type Actor, drawPerson, headOf, lookFor, type OfficeStatus } from "./office-sprites";
+import { OfficeStaff } from "./office-staff";
+import { walkAlong } from "./office-walk";
 
 /** What the page tells the scene about one agent. */
 export interface OfficeAgentInput {
   id: string;
   color: string;
   status: OfficeStatus;
+  /** The index of the agent's desk in `DESK_SLOTS`. */
+  desk: number;
 }
 
 /** Who started a turn: the envelope that brings it has the colour of its origin. */
@@ -68,6 +74,9 @@ export class OfficeScene {
   private readonly people = new Map<string, Person>();
   private envelopes: Envelope[] = [];
   private bars: { color: string; at: number }[] = [];
+  private readonly staff = new OfficeStaff();
+  /** The room names on the signs, in the user's language; no signs show until the page sets them. */
+  signs: Readonly<Record<RoomId, string>> | null = null;
   /** Scene time in milliseconds. */
   private clock = 0;
 
@@ -92,8 +101,8 @@ export class OfficeScene {
   /** Adds, updates and removes people so that they match `agents`, in desk order. */
   sync(agents: readonly OfficeAgentInput[]): void {
     const seen = new Set<string>();
-    agents.slice(0, OfficeScene.capacity).forEach((agent, index) => {
-      const slot = DESK_SLOTS[index];
+    agents.forEach((agent, index) => {
+      const slot = DESK_SLOTS[agent.desk];
       if (!slot) return;
       seen.add(agent.id);
       let person = this.people.get(agent.id);
@@ -159,6 +168,27 @@ export class OfficeScene {
     return person ? headOf(person.actor, this.clock) : null;
   }
 
+  /** The world box around the occupied desks and the wall behind them, or null with no agents. */
+  occupiedBox(): { x0: number; y0: number; x1: number; y1: number } | null {
+    let box: { x0: number; y0: number; x1: number; y1: number } | null = null;
+    for (const { desk } of this.people.values()) {
+      const x0 = wx(desk.x) - TILE_X * 1.5;
+      const x1 = wx(desk.x + 2) + TILE_X * 1.5;
+      const y0 = desk.y < 9 ? wy(0) - BACK_WALL : wy(desk.y) - 60;
+      const y1 = wy(desk.y + 1) + 36;
+      box = box
+        ? { x0: Math.min(box.x0, x0), y0: Math.min(box.y0, y0), x1: Math.max(box.x1, x1), y1: Math.max(box.y1, y1) }
+        : { x0, y0, x1, y1 };
+    }
+    return box;
+  }
+
+  /** The middle of the front edge of an agent's desk in world pixels, where its name plate goes. */
+  plateOf(agentId: string): { x: number; y: number } | null {
+    const person = this.people.get(agentId);
+    return person ? { x: wx(person.desk.x + 1), y: wy(person.desk.y + 1) + 3 } : null;
+  }
+
   /** The agent whose head is nearest to a world point, within reach. */
   pick(x: number, y: number): string | null {
     let best: string | null = null;
@@ -200,6 +230,7 @@ export class OfficeScene {
   /** Moves the people and ends finished envelopes. `elapsed` is in milliseconds. */
   update(elapsed: number): void {
     this.clock += elapsed;
+    if (!this.reduceMotion) this.staff.update(elapsed, this.clock);
     for (const person of this.people.values()) {
       const { actor } = person;
       if (!actor.walking && actor.status === "idle" && !this.reduceMotion) {
@@ -213,31 +244,7 @@ export class OfficeScene {
       }
       if (!actor.walking && person.at === pantrySpot && actor.status !== "idle") this.goHome(person);
       if (!actor.walking) continue;
-      let move = elapsed * WALK_SPEED;
-      while (move > 0 && person.path.length > 0) {
-        const next = person.path[0];
-        if (!next) break;
-        const dx = next.x - actor.x;
-        const dy = next.y - actor.y;
-        const d = Math.hypot(dx, dy);
-        if (d > 0) {
-          actor.front = dy > 0.01 || (Math.abs(dy) <= 0.01 && actor.front);
-          if (Math.abs(dx) > 0.01) actor.facing = Math.sign(dx);
-          if (dy < -0.01) actor.front = false;
-          actor.side = Math.abs(dx) > Math.abs(dy) ? Math.sign(dx) : 0;
-        }
-        if (d <= move) {
-          actor.x = next.x;
-          actor.y = next.y;
-          person.trail.push(next);
-          person.path.shift();
-          move -= d;
-        } else {
-          actor.x += (dx / d) * move;
-          actor.y += (dy / d) * move;
-          move = 0;
-        }
-      }
+      walkAlong(actor, person.path, elapsed * WALK_SPEED, person.trail);
       if (person.path.length === 0) {
         actor.walking = false;
         actor.side = 0;
@@ -263,6 +270,8 @@ export class OfficeScene {
     const time = this.reduceMotion ? 0 : wallTime;
     const p = this.painter;
     const light = lightAt(hour);
+    // The margin around the floor stays clear, so the page shows through it.
+    p.ctx.clearRect(0, 0, WORLD_W, WORLD_H);
     p.ctx.drawImage(this.background, 0, 0);
     drawSunlight(p, light, time, this.reduceMotion);
     drawWindows(p, this.skylines, light, time);
@@ -272,7 +281,7 @@ export class OfficeScene {
       hour,
       time,
     );
-    const items: Prop[] = [...this.props];
+    const items: Prop[] = [...this.props, ...this.staff.props(time, this.clock, this.reduceMotion)];
     for (const person of this.people.values()) {
       const { desk, actor } = person;
       items.push({ depth: desk.y - 0.45, draw: (painter) => drawChair(painter, desk) });
@@ -287,6 +296,7 @@ export class OfficeScene {
     }
     items.sort((a, b) => a.depth - b.depth);
     for (const item of items) item.draw(p);
+    if (this.signs) drawRoomSigns(p, this.signs);
     const working = [...this.people.values()].filter((person) => person.actor.status !== "idle");
     drawNight(
       p,

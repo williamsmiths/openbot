@@ -15,14 +15,29 @@
   font-variant-numeric: tabular-nums;
 }
 
-.office-stage {
-  position: relative;
+/* The floor keeps its own shape (800 × 490 world pixels) and is as large as the page allows, so no
+ * empty band shows above or below it. */
+.office-body {
   flex: 1 1 auto;
   min-height: 0;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 17rem;
+  gap: var(--openbot-space-3);
+}
+
+.office-floor {
+  min-width: 0;
+  min-height: 0;
+  display: grid;
+  place-items: center;
+  container-type: size;
+}
+
+.office-stage {
+  position: relative;
+  width: min(100cqw, calc(100cqh * 800 / 490));
+  aspect-ratio: 800 / 490;
   overflow: hidden;
-  border: 1px solid var(--openbot-border);
-  border-radius: var(--openbot-radius-card);
-  background: var(--openbot-bg-surface);
 }
 
 .office-canvas {
@@ -46,21 +61,39 @@
   overflow: hidden;
 }
 
-/* A token badge beside a head. The page moves it each frame with a transform. */
+/* The name plate under a desk: the agent's name, and its tokens in 30 days when the server reports
+ * usage. The page moves it each frame with a transform and caps its width at the desk's lane. */
 .office-badge {
   position: absolute;
   top: 0;
   left: 0;
-  margin-top: calc(-1 * var(--openbot-space-2));
-  padding: 0 var(--openbot-space-1);
-  font-family: var(--openbot-font-mono);
+  display: grid;
+  padding: 0 var(--openbot-space-1-5) var(--openbot-space-0-5);
   font-size: var(--openbot-text-sm);
-  line-height: 1.4;
+  line-height: 1.35;
   white-space: nowrap;
+  text-align: center;
   color: var(--openbot-text-primary);
   background: var(--openbot-bg-surface-raised);
   border: 1px solid var(--openbot-border-strong);
+  border-top: var(--openbot-space-0-5) solid var(--office-agent);
   border-radius: var(--openbot-radius-xs);
+}
+
+.office-badge-name {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.office-badge-meta {
+  display: flex;
+  justify-content: center;
+  gap: var(--openbot-space-1-5);
+  min-width: 0;
+  overflow: hidden;
+  font-family: var(--openbot-font-mono);
+  color: var(--openbot-text-secondary);
   font-variant-numeric: tabular-nums;
 }
 
@@ -68,6 +101,34 @@
   color: var(--openbot-accent-text);
   background: var(--openbot-accent-soft);
   border-color: var(--openbot-accent);
+  border-top-color: var(--office-agent);
+}
+
+/* The current step of a working agent, in a square speech bubble over its head. */
+.office-step {
+  position: absolute;
+  top: 0;
+  left: 0;
+  max-width: 16rem;
+  padding: var(--openbot-space-1) var(--openbot-space-2);
+  font-size: var(--openbot-text-sm);
+  line-height: 1.3;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  color: var(--openbot-paper-text);
+  background: var(--openbot-paper);
+  border: 2px solid var(--openbot-paper-border);
+  border-radius: 0;
+}
+
+.office-step[data-status="waiting"] {
+  border-color: var(--openbot-accent);
+}
+
+.office-step[data-status="failed"] {
+  color: var(--openbot-danger-text);
+  border-color: var(--openbot-danger);
 }
 
 .office-empty {
@@ -224,9 +285,185 @@
   background: var(--office-dot);
 }
 
+.office-staff-note {
+  color: var(--openbot-text-muted);
+}
+
 .office-more {
   margin-left: auto;
   color: var(--openbot-text-muted);
+}
+
+/* The work list beside the floor: running turns first, then the turns that just ended. */
+.office-work {
+  align-self: start;
+  max-height: 100%;
+  min-height: 0;
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  gap: var(--openbot-space-2);
+  padding: var(--openbot-space-3);
+  background: var(--openbot-bg-surface-raised);
+  border: 1px solid var(--openbot-border);
+  border-radius: var(--openbot-radius-md);
+}
+
+.office-work-head {
+  display: flex;
+  align-items: center;
+  gap: var(--openbot-space-2);
+  font-size: var(--openbot-text-md);
+  color: var(--openbot-text-primary);
+}
+
+.office-work-head svg {
+  width: var(--openbot-space-4);
+  height: var(--openbot-space-4);
+  color: var(--openbot-text-secondary);
+}
+
+.office-work-count {
+  margin-left: auto;
+  min-width: var(--openbot-space-6);
+  padding: 0 var(--openbot-space-1-5);
+  text-align: center;
+  font-size: var(--openbot-text-sm);
+  font-variant-numeric: tabular-nums;
+  color: var(--openbot-accent-text);
+  background: var(--openbot-accent-soft);
+  border-radius: var(--openbot-radius-xs);
+}
+
+.office-work-empty {
+  margin: 0;
+  padding: var(--openbot-space-3) 0;
+  font-size: var(--openbot-text-sm);
+  color: var(--openbot-text-muted);
+}
+
+.office-work-section {
+  margin: var(--openbot-space-2) 0 0;
+  font-size: var(--openbot-text-sm);
+  font-weight: inherit;
+  color: var(--openbot-text-muted);
+}
+
+.office-work-list {
+  display: grid;
+  gap: var(--openbot-space-1);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.office-work .office-work-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  justify-content: stretch;
+  justify-items: stretch;
+  align-items: stretch;
+  height: auto;
+  white-space: normal;
+  gap: var(--openbot-space-0-5);
+  width: 100%;
+  padding: var(--openbot-space-1-5) var(--openbot-space-2);
+  font: inherit;
+  font-size: var(--openbot-text-sm);
+  text-align: start;
+  color: var(--openbot-text-primary);
+  background: var(--openbot-bg-control);
+  border: 0;
+  border-left: var(--openbot-space-1) solid var(--office-agent);
+  border-radius: var(--openbot-radius-xs);
+  cursor: pointer;
+}
+
+.office-work .office-work-row:hover,
+.office-work .office-work-row[aria-current="true"] {
+  background: var(--openbot-bg-control-hover);
+}
+
+.office-work .office-work-row:focus-visible {
+  outline: 2px solid var(--openbot-border-focus);
+  outline-offset: 1px;
+}
+
+.office-work-line {
+  display: flex;
+  align-items: center;
+  gap: var(--openbot-space-1-5);
+  min-width: 0;
+}
+
+.office-work-line svg {
+  flex: none;
+  width: var(--openbot-space-4);
+  height: var(--openbot-space-4);
+  color: var(--openbot-success);
+}
+
+.office-work-name {
+  flex: 1 1 auto;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.office-work-status {
+  flex: none;
+  padding: 0 var(--openbot-space-1-5);
+  color: var(--openbot-accent-text);
+  background: var(--openbot-accent-soft);
+  border-radius: var(--openbot-radius-xs);
+}
+
+.office-work-status[data-status="waiting"] {
+  color: var(--openbot-warning-text);
+  background: var(--openbot-warning-soft);
+}
+
+.office-work-status[data-status="failed"] {
+  color: var(--openbot-danger-text);
+  background: var(--openbot-danger-soft);
+}
+
+.office-work-step {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  color: var(--openbot-text-secondary);
+}
+
+.office-work-time {
+  flex: none;
+  font-family: var(--openbot-font-mono);
+  font-variant-numeric: tabular-nums;
+  color: var(--openbot-text-muted);
+}
+
+.office-work .office-work-row[data-done] {
+  background: transparent;
+}
+
+/* Provider update offers stay open in the top corner of the window, over the floor. The office hides
+   them while it is open; they show again on every other page. */
+:root[data-office-open] .ui-toaster [data-sonner-toast].provider-update-toast {
+  visibility: hidden;
+  pointer-events: none;
+}
+
+@media (max-width: 900px) {
+  .office-body {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: minmax(0, 1fr) auto;
+  }
+
+  .office-work {
+    max-height: 12rem;
+  }
 }
 
 @media (max-width: 720px) {

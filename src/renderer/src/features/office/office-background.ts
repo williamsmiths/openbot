@@ -1,16 +1,4 @@
-import {
-  BACK_WALL,
-  FLOOR_D,
-  FLOOR_W,
-  type Painter,
-  seeded,
-  TILE_X,
-  TILE_Y,
-  WORLD_H,
-  WORLD_W,
-  wx,
-  wy,
-} from "./office-paint";
+import { BACK_WALL, FLOOR_D, FLOOR_W, type Painter, seeded, TILE_X, TILE_Y, wx, wy } from "./office-paint";
 
 /** The windows on the back wall: start tile and width in tiles. */
 export const WINDOWS: readonly (readonly [number, number])[] = [
@@ -68,7 +56,6 @@ function frame(p: Painter, x: number, w: number, z: number, h: number, color: st
 export function drawBackground(p: Painter): Skyline[] {
   const random = seeded(5);
   const skylines: Skyline[] = [];
-  p.px(0, 0, WORLD_W, WORLD_H, "#2a2433");
   floorArea(p, 0, 26, 0, 9, "#c99a6b", "#bf8f60", "wood");
   floorArea(p, 26, 32, 0, 9, "#eef2f0", "#cfe3df", "tile");
   floorArea(p, 0, 32, 9, 12, "#d9c9ad", "#cfbe9f", "tile");

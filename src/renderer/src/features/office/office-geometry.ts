@@ -56,6 +56,44 @@ export const DESK_SLOTS: readonly { room: RoomId; x: number; y: number }[] = [
   { room: "lounge", x: 28.6, y: 19.4 },
 ];
 
+/**
+ * The room that suits an agent, from words in its name and title. The first rule that matches wins,
+ * so "Quality Lead" works in Review and "Engineering Lead" in Engineering, not with the leads.
+ */
+const ROLE_ROOMS: readonly (readonly [RoomId, RegExp])[] = [
+  ["review", /review|\bqa\b|quality|test|security|audit/i],
+  ["dev", /engineer|builder|develop|\bdev\b|code|coder|devops|infra|pilot/i],
+  ["research", /research|design|analyst|\bux\b|\bui\b|writer|copy|editor|spec|content/i],
+  ["lead", /\bceo\b|chief|lead|product|manager|director|founder|\bpm\b|head/i],
+];
+
+export function roomFor(text: string): RoomId {
+  return ROLE_ROOMS.find(([, rule]) => rule.test(text))?.[0] ?? "lounge";
+}
+
+/**
+ * A desk for each agent, in list order: a free desk in the room of its role, else the first free desk.
+ * Returns the index in `DESK_SLOTS` for each agent id; agents after the last desk get none.
+ */
+export function assignDesks(agents: readonly { id: string; text: string }[]): Map<string, number> {
+  const taken = new Set<number>();
+  const desks = new Map<string, number>();
+  for (const agent of agents) {
+    if (taken.size >= DESK_SLOTS.length) break;
+    const room = roomFor(agent.text);
+    let index = DESK_SLOTS.findIndex((slot, i) => slot.room === room && !taken.has(i));
+    if (index < 0) index = DESK_SLOTS.findIndex((_, i) => !taken.has(i));
+    taken.add(index);
+    desks.set(agent.id, index);
+  }
+  return desks;
+}
+
+/** Where each room's sign hangs: over its door, on the glass wall at the corridor. */
+export const ROOM_SIGNS: readonly (readonly [RoomId, Point])[] = (
+  ["research", "lead", "review", "pantry", "lobby", "dev", "lounge"] as const
+).map((id) => [id, { x: ROOMS[id].door, y: ROOMS[id].top ? 9 : 12 }]);
+
 export interface Desk {
   room: RoomId;
   x: number;

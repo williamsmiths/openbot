@@ -118,6 +118,3 @@ export class Painter {
     this.ctx.fillRect(x - radius, y - radius, radius * 2, radius * 2);
   }
 }
-
-/** The colour around the floor, behind the world canvas. */
-export const STAGE_BACKGROUND = "#2a2433";

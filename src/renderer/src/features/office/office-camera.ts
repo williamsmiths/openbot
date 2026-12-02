@@ -77,16 +77,30 @@ export class OfficeCamera {
     this.clamp();
   }
 
+  /** Zooms and centres on a world box, at least `minimum` of the floor wide, so a few people fill the stage. */
+  frame(box: { x0: number; y0: number; x1: number; y1: number }, minimum = 0.45): void {
+    const width = Math.max(box.x1 - box.x0, WORLD_W * minimum);
+    const height = Math.max(box.y1 - box.y0, WORLD_H * minimum);
+    this.zoom = Math.min(this.width / width, this.height / height);
+    this.x = (box.x0 + box.x1) / 2;
+    this.y = (box.y0 + box.y1) / 2;
+    this.clamp();
+  }
+
+  /** World pixels to stage pixels at the current zoom. */
+  scale(length: number): number {
+    return length * this.zoom;
+  }
+
   /** The share of the fitted zoom, for the zoom label. */
   percent(): number {
     return Math.round((this.zoom / this.fitZoom()) * 100);
   }
 
   /** Draws the world canvas into the stage canvas at device pixel ratio `ratio`. */
-  present(target: CanvasRenderingContext2D, world: HTMLCanvasElement, ratio: number, background: string): void {
+  present(target: CanvasRenderingContext2D, world: HTMLCanvasElement, ratio: number): void {
     target.setTransform(ratio, 0, 0, ratio, 0, 0);
-    target.fillStyle = background;
-    target.fillRect(0, 0, this.width, this.height);
+    target.clearRect(0, 0, this.width, this.height);
     target.imageSmoothingEnabled = this.zoom < 1;
     const left = Math.round((this.width / 2 - this.x * this.zoom) * ratio) / ratio;
     const top = Math.round((this.height / 2 - this.y * this.zoom) * ratio) / ratio;

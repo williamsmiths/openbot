@@ -759,6 +759,7 @@
       .skills-marketplace-body,
       .hosted-pricing-scroll,
       .office-stage,
+      .office-work,
       .office-footer
     ) {
     pointer-events: auto;

@@ -50,3 +50,10 @@ Web client port, mobile, decorative staff, sender-to-receiver envelopes (needs a
 - Dev app: Office opens from the rail, 4 seeded agents at desks, badges show 30-day tokens, sheet (incl. 0 tokens), Open chat, zoom 100→196→fit verified over CDP.
 - Independent review fixed: H1 walking through walls, H2 stale tokens after a server switch, M3 zero tokens, M1 frame budget (~30 fps, paused when hidden), M2 reduced motion, L1/L3/L4/L5.
 - Open: AC-002 live turn not run (it spends provider tokens); M4 keyboard path to a person (sidebar still opens each chat).
+
+## Phase 1b (2026-12-02): staff, work list, signs, toasts
+- AC-009 Staff (receptionist, waiter, cleaner, cat) walk on room lanes; no badge, not pickable; footer says they use no tokens. Reduced motion: they stand still.
+- AC-010 Work list beside the floor: running agents (status, step, start time when seen), then up to 5 just-finished turns (from `turn-completed` or a working→idle change). Click a row → select + follow.
+- AC-011 Pixel wood room signs over each door (canvas text from `app.office.room.*`), replace the floating labels.
+- AC-012 While Office is mounted, `html[data-office-open]` hides `.provider-update-toast`; other toasts unchanged.
+- Result: typecheck:renderer, biome, check:ui pass; dev app over CDP: live turn shows in Work then Just finished, row click opens sheet and follows, toast hidden (computed `visibility: hidden`), no page errors. Screenshots `.openbot-build/dev-automation/office-v3-fit-1.png`, `office-work-live-0.png`, `office-work-pick.png`.
