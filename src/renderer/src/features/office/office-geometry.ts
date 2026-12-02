@@ -41,8 +41,8 @@ const ROOMS: Record<RoomId, Room> = {
  * The desks in fill order. The first agent of the list gets the first desk.
  *
  * A top room has one row of desks only: a second row there puts the step bubble of the front agent
- * on the name plate of the agent behind it. The Engineering room has two rows with more space
- * between them.
+ * on the name plate of the agent behind it. The Engineering room has two rows 5.8 tiles
+ * apart, so the bubble of a front agent stays below the name plate behind it down to a zoom of 0.8.
  */
 export const DESK_SLOTS: readonly { room: RoomId; x: number; y: number }[] = [
   { room: "lead", x: 8.6, y: 2.2 },
@@ -51,12 +51,12 @@ export const DESK_SLOTS: readonly { room: RoomId; x: number; y: number }[] = [
   { room: "research", x: 5.0, y: 2.2 },
   { room: "review", x: 19.3, y: 2.2 },
   { room: "review", x: 22.5, y: 2.2 },
-  { room: "dev", x: 10.4, y: 14.6 },
-  { room: "dev", x: 18.6, y: 14.6 },
-  { room: "dev", x: 10.4, y: 19.4 },
-  { room: "dev", x: 17.0, y: 19.4 },
-  { room: "dev", x: 13.4, y: 14.6 },
-  { room: "dev", x: 13.7, y: 19.4 },
+  { room: "dev", x: 10.4, y: 14.2 },
+  { room: "dev", x: 18.6, y: 14.2 },
+  { room: "dev", x: 10.4, y: 20.0 },
+  { room: "dev", x: 17.0, y: 20.0 },
+  { room: "dev", x: 13.4, y: 14.2 },
+  { room: "dev", x: 13.7, y: 20.0 },
   { room: "lounge", x: 22.6, y: 19.4 },
   { room: "lounge", x: 25.8, y: 19.4 },
   { room: "lounge", x: 28.6, y: 19.4 },
