@@ -73,7 +73,7 @@ Before you write UI, list the parts that already exist:
 - Similar screens in the app. A new screen must look like it belongs next to
   them.
 
-References are the real app and real components only: `App`, `WebWorkspace`,
+References are the real app and real components only: `App`,
 the real containers, and stories of one component. Do not copy layout from a
 story that builds its own shell, header, sidebar, chat panel, or settings
 menu. Such a copy keeps a design that the app no longer has.

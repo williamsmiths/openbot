@@ -1,0 +1,27 @@
+diff --git a/src/renderer/src/features/web-client/WebWorkspace.tsx b/src/renderer/src/features/web-client/WebWorkspace.tsx
+index 6bec7e372..7458525a6 100644
+--- a/src/renderer/src/features/web-client/WebWorkspace.tsx
++++ b/src/renderer/src/features/web-client/WebWorkspace.tsx
+@@ -72,11 +72,13 @@ import {
+ import { DISCORD_ACCESS_CAPABILITY } from "@openbot/contracts/team-protocol/discord-access-v1";
+ import { EVENTS_CAPABILITY } from "@openbot/contracts/team-protocol/events-v1";
+ import {
++  decodeHarnessChannelProject,
+   decodeHarnessProjectInspection,
+   decodeHarnessProjectRegistration,
+   decodeHarnessProjectState,
+   HARNESS_PROJECT_CAPABILITY,
+   HARNESS_PROJECT_ROUTES,
++  harnessChannelBody,
+   harnessProjectInputBody,
+   harnessProjectRegisterBody,
+ } from "@openbot/contracts/team-protocol/harness-project-v1";
+@@ -1830,6 +1832,8 @@ function WebWorkspaceFrame(props: WebWorkspaceProps) {
+         decodeHarnessProjectRegistration,
+         harnessProjectRegisterBody(input),
+       ),
++    channelProject: (channelId) =>
++      hostRequest()("POST", HARNESS_PROJECT_ROUTES.channel, decodeHarnessChannelProject, harnessChannelBody(channelId)),
+     browse: async () => null,
+     hostFolders: () => {
+       const folders = runtime.agentFolders;

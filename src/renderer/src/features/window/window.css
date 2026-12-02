@@ -41,10 +41,9 @@
 }
 
 /* A window with no macOS window buttons starts the server menu at the left edge of the search field
- * and the rows below it, at all widths. The web frame has the macOS class but no buttons. The
- * selector must out-rank the macOS rule below, which also matches the web frame. */
+ * and the rows below it, at all widths. */
 .app-window
-  > :is(.web-app-frame, .app-frame:not(.app-frame-platform-darwin)):not(.app-frame-with-server-rail)
+  > .app-frame:not(.app-frame-platform-darwin):not(.app-frame-with-server-rail)
   > .sidebar:not(.sidebar-compact)
   .sidebar-topbar {
   padding-inline-start: var(--openbot-space-3);
@@ -58,9 +57,9 @@
 
   /* The rail holds the window buttons, so the server menu needs only the part of them that is past
    * the rail. The window buttons are at the inline start in every language (`window-buttons.ts`).
-   * The web frame has no window buttons; the rule above sets its inset. */
+   */
   .app-window
-    > .app-frame-platform-darwin:not(.app-frame-with-server-rail, .web-app-frame)
+    > .app-frame-platform-darwin:not(.app-frame-with-server-rail)
     > .sidebar:not(.sidebar-compact)
     .sidebar-topbar {
     padding-inline-start: var(--openbot-space-6);
@@ -73,7 +72,7 @@
     /* Where Back starts, from the start of the sidebar: the padding of the top row. */
     --top-row-controls-start: 10px;
     /* The width of Back and Forward, of the sidebar toggle, and of the server update button, each with
-     * the 3px gap after it. The web client has no Back and Forward. */
+     * the 3px gap after it. */
     --top-row-history-width: 0px;
     --top-row-toggle-width: 0px;
     --top-row-update-width: 0px;
@@ -89,13 +88,13 @@
 
   .app-window
     > .window-rail:not([hidden])
-    ~ :is(.web-app-frame, .app-frame-edge:not(.app-frame-platform-darwin)):not(.app-frame-with-server-rail) {
+    ~ .app-frame-edge:not(.app-frame-platform-darwin):not(.app-frame-with-server-rail) {
     --top-row-controls-start: var(--openbot-space-3);
   }
 
   .app-window
     > .window-rail:not([hidden])
-    ~ .app-frame-edge.app-frame-platform-darwin:not(.app-frame-with-server-rail, .web-app-frame) {
+    ~ .app-frame-edge.app-frame-platform-darwin:not(.app-frame-with-server-rail) {
     --top-row-controls-start: var(--openbot-space-6);
   }
 

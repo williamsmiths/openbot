@@ -1,8 +1,8 @@
 # Docker
 
 The OpenBot image is the Linux release, run as a [self-hosted server](self-hosted-server.md) in a
-container. It is a normal Remote host of your account. You use it from the desktop app, the iPhone
-app or `openbot.run/app`. The image is `ghcr.io/nightly-labs/openbot`, for `linux/amd64` and
+container. It is a normal Remote host of your account. You use it from the desktop app or the iPhone
+app. The image is `ghcr.io/nightly-labs/openbot`, for `linux/amd64` and
 `linux/arm64`.
 
 ## Run
@@ -55,9 +55,8 @@ For Amazon ECS, see [AWS ECS](aws-ecs.md).
 
 The container publishes no port. OpenBot only connects out: to the account server, to the providers,
 and to Signal and TURN for remote use. The Team API listens on `127.0.0.1` in the container.
-The container does not serve a web interface. After `openbot login`, use
-[`openbot.run/app`](https://openbot.run/app) with the same account to select the server. A web
-client at your own origin is not included in this image. The
+The container does not serve a web interface. After `openbot login`, use the desktop app with the
+same account to select the server. The
 [self-hosted account service](self-hosting.md#what-changes) is a separate deployment with its own
 client limits.
 

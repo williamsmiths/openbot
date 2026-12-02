@@ -15,7 +15,6 @@ self-hosted account service with its own keys. See
 - Each desktop and phone that connects to a host must use the same service.
 - Invitations are `openbot://join` links. Copy a link from the app and send it yourself. The app
   does not send an invitation by email.
-- The browser client at `openbot.run/app` does not work with your service.
 - Hosted servers, the OpenBot GitHub App, Slack, the OpenBot Telegram bot and the iPhone Live
   Activity relay stay off. Each needs secrets that only we have.
 - The other network connections in [PRIVACY.md](../PRIVACY.md) do not change.

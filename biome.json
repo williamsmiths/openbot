@@ -241,7 +241,6 @@
                       "electron",
                       "electron/**",
                       "@openbot/renderer-preview",
-                      "@openbot/renderer-web",
                       "**/src/main/**",
                       "**/src/backend/**",
                       "**/src/preload/**",

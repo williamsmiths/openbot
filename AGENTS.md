@@ -44,9 +44,8 @@ adding a module or moving ownership between workspaces.
   phone keeps an encrypted, read-only copy of the agents, sections, recent chats, channels and drawer
   values of its servers (`apps/mobile/src/features/workspace/model/workspace-cache.ts`). The copy stays
   on that phone, the host stays the source of truth, and sign-out, session expiry and server removal delete it.
-  A desktop or browser client also keeps a copy of the agent and channel pictures that it loaded from a
-  joined server (`src/main/remote-picture-cache.ts`,
-  `src/renderer/src/features/web-client/web-agent-pictures.ts`), so the saved workspace shows the agent
+  The desktop app also keeps a copy of the agent and channel pictures that it loaded from a
+  joined server (`src/main/remote-picture-cache.ts`), so the saved workspace shows the agent
   pictures while the host is offline. Sign-out, server removal and the end of access delete it.
 - Cloudflare holds accounts, avatars, host configuration, memberships, invitations, and logical
   sessions; it does not hold chats, files, or commands. It also holds the signed JavaScript bundles
@@ -65,8 +64,9 @@ windows, its OS dialogs or its native notifications.
 - Ship the remote path in the same change as the local one: the host route in `src/main/team-api/`,
   a new optional capability in `packages/contracts/src/team-protocol/` (see
   [packages/contracts/AGENTS.md](packages/contracts/AGENTS.md)), the `remote` branch of the IPC
-  handler, and each client: the desktop with a joined server, the web client
-  (`src/renderer/src/features/web-client/`), and mobile (`apps/mobile`) when the action fits a phone.
+  handler, and each client: the desktop with a joined server, and mobile (`apps/mobile`) when the
+  action fits a phone. This fork has no browser client: `openbot.run/app` only sends the user to the
+  desktop download.
 - Do not add a `remote` branch that always throws or returns empty data, or a `kind === "local"`
   gate, for a feature that can work on a server. When a part must stay local, write the reason at
   the gate and in the PR.
@@ -163,7 +163,7 @@ State which surfaces a change touches. Check all affected consumers and reverse 
 - Desktop renderer (`src/renderer`), mobile (`apps/mobile`), public web (`apps/auth-api`; no separate
   landing app), hosted-site routing (`apps/site-router`), the mobile update server
   (`apps/mobile-updates`), and Signal (`remote/api`).
-- Joined servers: the desktop with a joined server, the web client (`openbot.run/app`), and mobile.
+- Joined servers: the desktop with a joined server, and mobile.
   See [Joined servers](#joined-servers).
 - IPC contracts (`packages/contracts`) and their preview implementation
   (`src/renderer/src/preview/mock-openbot.ts`).

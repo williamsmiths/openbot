@@ -395,11 +395,7 @@ The import adds each agent's name, instructions, avatar, skills, routines, and m
 
 ## Commands
 
-The browser client is served at `/app` by the public web app. For local development, run
-`bun run dev:api` and open `/app` on the API URL printed by the supervisor. Use
-`bun run dev` when a desktop host is also needed.
-Use `bun run storybook` and **Web → Workspace → Connected** for shared UI test data.
-See [web client delivery](docs/web-client.md) for the release gate and focused checks.
+This fork has no browser client. The public web app sends `/app` to the desktop download.
 
 | Command | Purpose |
 | --- | --- |

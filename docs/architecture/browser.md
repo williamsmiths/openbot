@@ -2,6 +2,10 @@
 
 ## Browser client
 
+> **Removed in this fork (2026-12-02).** `src/renderer/src/features/web-client` was deleted and `/app`
+> sends the user to the desktop download. Mentions of "the web client" or "the browser client" in
+> `docs/architecture/` describe the released upstream design, not code in this repository.
+
 `apps/auth-api` serves `/app`. Its lazy route mounts the interactive client after browser startup.
 `src/renderer/src/features/web-client` owns the browser composition and its typed
 `WebWorkspaceRuntime` interface. It mounts the existing account login, page rail, server rail,
@@ -62,8 +66,7 @@ browser applies host `status` events, and reads the status every 3 seconds while
 A provider key stays in the dialog input until it is sent to the host.
 
 Browser sign-in, account reads, and connection tickets are always available. No host or D1
-migration is needed. See [web client delivery](../web-client.md) for the seven review scopes, local
-commands, and release checks.
+migration is needed.
 
 Browser chat pages, drafts, file bytes, and chat visibility preferences stay in memory. A protected
 cookie holds the account credential. Local storage holds account-scoped trusted host public keys,

@@ -1,8 +1,8 @@
 # Self-hosted servers
 
 A self-hosted server is the Linux OpenBot build on your own computer with no screen: a VPS, a home
-server or a cloud VM. It is a normal Remote host of your account. You use it from the desktop app,
-the iPhone app or `openbot.run/app`, as you use a [hosted server](hosted-servers.md). You install
+server or a cloud VM. It is a normal Remote host of your account. You use it from the desktop app or
+the iPhone app, as you use a [hosted server](hosted-servers.md). You install
 and control it from a terminal.
 
 To run it in a container, see [Docker](docker.md).
