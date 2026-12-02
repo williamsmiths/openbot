@@ -221,11 +221,16 @@ export function ChannelCreateDialog(props: { project?: ChannelProjectPort | unde
                     onMode={project.setMode}
                     path={project.path()}
                     onPath={project.setPath}
-                    onBrowse={project.canBrowse() ? project.browse : undefined}
+                    onBrowse={project.canBrowse() ? () => project.browse() : undefined}
                     checking={project.checking()}
                     inspection={project.inspection()}
                     chosen={project.chosen()}
                     onChoose={project.choose}
+                    extras={project.extraOffered() ? project.extras() : []}
+                    onAddExtra={
+                      project.extraOffered() && project.canBrowse() ? () => project.browse("extra") : undefined
+                    }
+                    onRemoveExtra={project.removeExtra}
                     leads={project.leads()}
                   />
                 </div>

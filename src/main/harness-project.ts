@@ -162,6 +162,8 @@ export class HarnessProjectService {
   readonly #paths: HarnessProjectPaths;
   readonly #run: RunCommand;
   #cached: { ok: boolean; at: number } | null = null;
+  /** Whether the harness tool takes `--extra`; an older checkout ignores unknown options silently. */
+  #extra: { ok: boolean; at: number } | null = null;
   /** The last read of the project folders, shared by the links that open at the same time. */
   #folders: { at: number; value: Promise<string[]> } | null = null;
   /** One register per project at a time: a client that times out and retries must not run the tool twice. */
@@ -273,7 +275,21 @@ export class HarnessProjectService {
         : "";
       return kickoff && kickoff.length <= HARNESS_PROJECT_TEXT_MAX ? { ...summary, kickoff } : summary;
     });
-    return { available: true, leads: await this.#leads(), projects };
+    return {
+      available: true,
+      leads: await this.#leads(),
+      projects,
+      ...((await this.#extraSupported()) ? { extraFolders: true } : {}),
+    };
+  }
+
+  async #extraSupported(): Promise<boolean> {
+    const now = Date.now();
+    if (this.#extra && now - this.#extra.at < AVAILABLE_CACHE_MS) return this.#extra.ok;
+    const source = await readFile(this.#paths.addProject, "utf8").catch(() => "");
+    const ok = source.includes('"--extra"');
+    this.#extra = { ok, at: now };
+    return ok;
   }
 
   async #leads(): Promise<HarnessProjectState["leads"]> {
@@ -342,9 +358,14 @@ export class HarnessProjectService {
    * The folder as the harness tool reads it (`add_project.py --inspect`): one repository, or a folder
    * that holds several. The folder rules live in that tool only; its one-line refusal is the detail.
    */
-  async #inspectFolder(folder: string, repos?: readonly string[]): Promise<Omit<Prepared, "slug" | "registered">> {
+  async #inspectFolder(
+    folder: string,
+    repos?: readonly string[],
+    extras: readonly string[] = [],
+  ): Promise<Omit<Prepared, "slug" | "registered">> {
     const args = ["-I", this.#paths.addProject, "--inspect", folder];
     if (repos?.length) args.push("--repos", repos.join(","));
+    for (const extra of extras) args.push("--extra", extra);
     let stdout: string;
     try {
       ({ stdout } = await this.#run("python3", args, { timeoutMs: QUICK_TIMEOUT_MS }));
@@ -361,6 +382,7 @@ export class HarnessProjectService {
         name: lastPart(text(row.path)),
         path: text(row.path),
         uncommitted: typeof row.uncommitted === "number" ? row.uncommitted : null,
+        ...(row.extra === true ? { extra: true } : {}),
       })),
       // A folder that is itself a repository has no reference root; one that holds repositories has itself.
       multi: references.length > 0,
@@ -399,7 +421,20 @@ export class HarnessProjectService {
       return { slug, ...none, folder: typed, action: "create", problem: null };
     }
     if (kind === "missing") return { slug, ...none, folder: typed, problem: "not-found" };
-    return { slug, ...(await this.#inspectFolder(typed, input.repos)), registered: null };
+    // More places outside the folder; the harness tool applies its folder rules to each (repeated --extra).
+    const extras = [...new Set((input.extraPaths ?? []).map((extra) => extra.trim()).filter(Boolean))];
+    const relative = extras.find((extra) => !isAbsolute(extra));
+    if (relative) return { slug, ...none, folder: relative, problem: "not-found" };
+    // An older harness tool ignores an unknown option: refuse rather than register without the places.
+    if (extras.length && !(await this.#extraSupported()))
+      return {
+        slug,
+        ...none,
+        folder: typed,
+        problem: "refused",
+        detail: "This harness does not take --extra: update kongcowork-harness",
+      };
+    return { slug, ...(await this.#inspectFolder(typed, input.repos, extras)), registered: null };
   }
 
   async #register(input: HarnessProjectRegisterInput): Promise<HarnessProjectRegistration> {
@@ -423,15 +458,20 @@ export class HarnessProjectService {
         ? prepared.registered.mode
         : input.mode;
     const args = ["-I", this.#paths.addProject, prepared.slug, input.name.trim(), folder, "auto"];
-    // The names the owner kept; all of them is the tool's own default.
-    const chosen =
-      input.repos?.filter((name) => !name.startsWith("-") && prepared.repos.some((repo) => repo.name === name)) ?? [];
-    if (prepared.multi && chosen.length && chosen.length < prepared.repos.length)
-      args.push("--repos", chosen.join(","));
+    // The names the owner kept in the folder; all of them is the tool's own default.
+    const own = prepared.repos.filter((repo) => !repo.extra);
+    const chosen = input.repos?.filter((name) => !name.startsWith("-") && own.some((repo) => repo.name === name)) ?? [];
+    if (prepared.multi && chosen.length && chosen.length < own.length) args.push("--repos", chosen.join(","));
     // A registered project keeps the repositories it was registered with. Without --repos the tool
     // would take every repository of the folder, also those the owner left out (REV-CP-001 F-01).
     const kept = prepared.registered?.repos.filter((repo) => repo !== folder && dirname(repo) === folder) ?? [];
     if (kept.length) args.push("--repos", kept.map(lastPart).join(","));
+    // The repositories outside the folder: the ones the inspection found for the paths sent, or on a
+    // resume the ones registered before. Each is a repository itself, so the tool adds exactly it.
+    const extras = prepared.registered
+      ? prepared.registered.repos.filter((repo) => !inside(folder, repo))
+      : prepared.repos.filter((repo) => repo.extra).map((repo) => repo.path);
+    for (const extra of extras) args.push("--extra", extra);
     args.push("--channel", channelId, "--mode", mode);
     let stdout: string;
     try {

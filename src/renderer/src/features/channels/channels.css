@@ -594,6 +594,35 @@
 .channel-project-repo:has(.ui-checkbox-input:checked) {
   background: var(--openbot-accent-soft);
 }
+.channel-project-extras {
+  display: flex;
+  flex-direction: column;
+  border: 1px solid var(--openbot-border);
+  border-radius: var(--openbot-radius-md);
+  overflow: hidden;
+}
+.channel-project-extra {
+  display: flex;
+  align-items: center;
+  gap: var(--openbot-space-2);
+  min-height: var(--openbot-control-lg);
+  padding: var(--openbot-space-1) var(--openbot-space-1) var(--openbot-space-1) var(--openbot-space-3);
+}
+.channel-project-extra + .channel-project-extra {
+  border-top: 1px solid var(--openbot-border);
+}
+.channel-project-extra > .ui-icon-button {
+  margin-inline-start: auto;
+}
+.channel-project-repo-where {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-family: var(--openbot-font-mono, ui-monospace, monospace);
+  font-size: var(--openbot-text-sm);
+  color: var(--openbot-text-muted);
+}
 .channel-project-repo-icon {
   width: var(--openbot-space-4);
   height: var(--openbot-space-4);

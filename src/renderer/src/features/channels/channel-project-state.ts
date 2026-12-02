@@ -39,7 +39,9 @@ export function createChannelProject(options: {
   const [path, setPath] = createSignal("");
   const [inspection, setInspection] = createSignal<HarnessProjectInspection | null>(null);
   const [checking, setChecking] = createSignal(false);
-  /** Names unchecked by the owner; every other repository of the folder is kept (AC-011). */
+  /** More places outside the folder, for a host with `extraFolders` and an existing project only. */
+  const [extras, setExtras] = createSignal<readonly string[]>([]);
+  /** Paths unchecked by the owner; every other repository found is kept (AC-011). */
   const [dropped, setDropped] = createSignal<readonly string[]>([]);
   const [step, setStep] = createSignal<ChannelProjectStep | null>(null);
   const [error, setError] = createSignal<string | null>(null);
@@ -75,9 +77,23 @@ export function createChannelProject(options: {
     return list && lead ? (folder: string | null) => list(lead, folder) : undefined;
   };
   const [hostPick, setHostPick] = createSignal<HostFolderPick | null>(null);
+  /** What the open host picker fills: the project folder or one more place. */
+  let pickTarget: "folder" | "extra" = "folder";
+  const extraOffered = () => harness()?.extraFolders === true && mode() === "existing";
+  const sentExtras = () => (extraOffered() && path().trim() ? [...extras()] : []);
+  const addExtra = (picked: string) => {
+    setError(null);
+    setExtras((list) => (list.includes(picked) || picked === path().trim() ? list : [...list, picked]));
+  };
 
   createEffect(
-    () => ({ active: options.active() && offered(), name: options.name().trim(), mode: mode(), path: path().trim() }),
+    () => ({
+      active: options.active() && offered(),
+      name: options.name().trim(),
+      mode: mode(),
+      path: path().trim(),
+      extras: sentExtras(),
+    }),
     (input) => {
       const current = port();
       checkId += 1;
@@ -89,31 +105,43 @@ export function createChannelProject(options: {
       const id = checkId;
       setChecking(true);
       const timer = setTimeout(() => {
-        void current.inspect({ name: input.name, mode: input.mode, ...(input.path ? { path: input.path } : {}) }).then(
-          (result) => {
-            if (id !== checkId) return;
-            setInspection(result);
-            setDropped([]);
-            setError(null);
-            setChecking(false);
-          },
-          (failure) => {
-            if (id !== checkId) return;
-            setInspection(null);
-            setError(errorText(failure));
-            setChecking(false);
-          },
-        );
+        void current
+          .inspect({
+            name: input.name,
+            mode: input.mode,
+            ...(input.path ? { path: input.path } : {}),
+            ...(input.extras.length ? { extraPaths: input.extras } : {}),
+          })
+          .then(
+            (result) => {
+              if (id !== checkId) return;
+              // Unchecked paths stay unchecked when a place is added or removed; a path names one repository.
+              setInspection(result);
+              setError(null);
+              setChecking(false);
+            },
+            (failure) => {
+              if (id !== checkId) return;
+              setInspection(null);
+              setError(errorText(failure));
+              setChecking(false);
+            },
+          );
       }, CHECK_DELAY_MS);
       return () => clearTimeout(timer);
     },
   );
 
+  /** Paths of the repositories kept: those of a folder of several and those of the extra places. */
   const chosen = (): string[] => {
     const result = inspection();
-    if (!result?.multi) return [];
-    return result.repos.map((repo) => repo.name).filter((name) => !dropped().includes(name));
+    if (!result) return [];
+    return result.repos
+      .filter((repo) => (repo.extra || result.multi) && !dropped().includes(repo.path))
+      .map((repo) => repo.path);
   };
+  const keptOwn = () => (inspection()?.repos ?? []).filter((repo) => !repo.extra && chosen().includes(repo.path));
+  const keptExtras = () => (inspection()?.repos ?? []).filter((repo) => repo.extra && chosen().includes(repo.path));
   const resumable = () => resumableChannel(inspection(), options.channels.state.channels);
   const ready = () => {
     const result = inspection();
@@ -122,7 +150,8 @@ export function createChannelProject(options: {
     // A registered project whose channel is gone (never made, or deleted) finishes with Create: the
     // host keeps its folder and repositories and binds the new channel (REV-CP-001 F-02, AC-009).
     if (result.registered) return !result.problem && Boolean(result.folder);
-    return !result.problem && (!result.multi || chosen().length > 0);
+    // A folder of several keeps at least one of its own repositories: it is the project folder.
+    return !result.problem && (!result.multi || keptOwn().length > 0);
   };
 
   async function submit() {
@@ -137,7 +166,8 @@ export function createChannelProject(options: {
       await options.channels.open(resume);
       return;
     }
-    const keep = chosen();
+    const keep = keptOwn().map((repo) => repo.name);
+    const extraPaths = keptExtras().map((repo) => repo.path);
     try {
       await startChannelProject({
         port: current,
@@ -148,6 +178,7 @@ export function createChannelProject(options: {
           mode: mode(),
           ...(path().trim() ? { path: path().trim() } : {}),
           ...(result.multi ? { repos: keep } : {}),
+          ...(extraPaths.length ? { extraPaths } : {}),
         },
         channelId: options.channelId,
         onStep: setStep,
@@ -174,21 +205,29 @@ export function createChannelProject(options: {
       setPath(next);
     },
     canBrowse: () => port()?.canBrowse() === true || hostBrowse() !== undefined,
-    browse: () => {
+    browse: (target: "folder" | "extra" = "folder") => {
       const current = port();
+      const done = (picked: string) => (target === "extra" ? addExtra(picked) : setPath(picked));
       if (current?.canBrowse()) {
         void current.browse().then((picked) => {
-          if (picked) setPath(picked);
+          if (picked) done(picked);
         });
         return;
       }
       if (!hostBrowse()) return;
+      pickTarget = target;
       setHostPick({
         mode: "locate",
         agentName: "",
-        start: path().trim() || null,
-        title: t("channel.project.chooseFolder"),
+        start: (target === "extra" ? extras().at(-1) : path().trim()) || null,
+        title: t(target === "extra" ? "channel.project.addFolder" : "channel.project.chooseFolder"),
       });
+    },
+    extraOffered,
+    extras,
+    removeExtra: (extra: string) => {
+      setError(null);
+      setExtras((list) => list.filter((item) => item !== extra));
     },
     hostPick,
     browseHost: (folder: string | null) => {
@@ -198,16 +237,19 @@ export function createChannelProject(options: {
     },
     finishHostPick: (picked: string | null) => {
       setHostPick(null);
-      if (picked) {
-        setError(null);
-        setPath(picked);
+      if (!picked) return;
+      if (pickTarget === "extra") {
+        addExtra(picked);
+        return;
       }
+      setError(null);
+      setPath(picked);
     },
     checking,
     inspection,
     chosen,
-    choose: (name: string, checked: boolean) =>
-      setDropped((list) => (checked ? list.filter((item) => item !== name) : [...list, name])),
+    choose: (repoPath: string, checked: boolean) =>
+      setDropped((list) => (checked ? list.filter((item) => item !== repoPath) : [...list, repoPath])),
     error,
     canSubmit: ready,
     submitLabel: () => {

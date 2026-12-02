@@ -65,6 +65,8 @@ export interface HarnessProjectState {
   /** Agent ids of the four V5 Leads; empty when the leads file is missing. */
   leads: Partial<Record<HarnessLeadRole, string>>;
   projects: HarnessProjectSummary[];
+  /** True when the host takes `extraPaths`: repositories outside the project folder. An older host omits it. */
+  extraFolders?: boolean;
 }
 
 export interface HarnessProjectInput {
@@ -74,6 +76,12 @@ export interface HarnessProjectInput {
   path?: string;
   /** For a folder that holds repositories: the names of the ones the team works in. Absent: all. */
   repos?: string[];
+  /**
+   * More places, outside the project folder: each a repository or a folder that holds some (all of them).
+   * Only for a host with `extraFolders`; an older host ignores it. Used only with an existing folder:
+   * a registered project keeps the places it has, and a new product ignores it.
+   */
+  extraPaths?: string[];
 }
 
 /** One repository of the project folder, with its count of uncommitted files (null: unreadable). */
@@ -81,6 +89,8 @@ export interface HarnessProjectRepo {
   name: string;
   path: string;
   uncommitted: number | null;
+  /** True for a repository from `extraPaths`, outside the project folder. */
+  extra?: boolean;
 }
 
 export interface HarnessProjectInspection {
@@ -131,10 +141,11 @@ const project = fields(
   { slug: string(128), name: string(500), repo: string(PATH), mode: string(32) },
   { channelId: nullable(string(128)), kickoff: string(TEXT) },
 );
-const stateResponse = fields({ available: boolean, leads, projects: list(project, 1000) });
+const stateResponse = fields({ available: boolean, leads, projects: list(project, 1000) }, { extraFolders: boolean });
 const repoNames = list(string(255), 200);
-const inputRequest = fields({ name: string(200), mode }, { path: string(PATH), repos: repoNames });
-const repoRow = fields({ name: string(255), path: string(PATH) }, { uncommitted: nullable(count) });
+const extraPaths = list(string(PATH), 50);
+const inputRequest = fields({ name: string(200), mode }, { path: string(PATH), repos: repoNames, extraPaths });
+const repoRow = fields({ name: string(255), path: string(PATH) }, { uncommitted: nullable(count), extra: boolean });
 const inspectResponse = fields(
   {
     slug: string(128),
@@ -151,7 +162,7 @@ const inspectResponse = fields(
 );
 const registerRequest = fields(
   { name: string(200), mode, channelId: identifier },
-  { path: string(PATH), repos: repoNames },
+  { path: string(PATH), repos: repoNames, extraPaths },
 );
 const registerResponse = fields({
   slug: string(128),
@@ -201,6 +212,7 @@ export function decodeHarnessProjectState(value: unknown): HarnessProjectState {
         ...(isString(item.kickoff) && item.kickoff ? { kickoff: item.kickoff } : {}),
       };
     }),
+    ...(body.extraFolders === true ? { extraFolders: true } : {}),
   };
 }
 
@@ -219,6 +231,7 @@ export function decodeHarnessProjectInspection(value: unknown): HarnessProjectIn
         name: str(item.name),
         path: str(item.path),
         uncommitted: typeof item.uncommitted === "number" ? item.uncommitted : null,
+        ...(item.extra === true ? { extra: true } : {}),
       };
     }),
     multi: body.multi === true,
@@ -253,6 +266,7 @@ export function parseHarnessProjectInput(value: unknown): HarnessProjectInput {
     mode: modeOf(body.mode),
     ...(isString(body.path) ? { path: body.path } : {}),
     ...(Array.isArray(body.repos) ? { repos: strings(body.repos) } : {}),
+    ...(Array.isArray(body.extraPaths) ? { extraPaths: strings(body.extraPaths) } : {}),
   };
 }
 
@@ -264,6 +278,7 @@ export function parseHarnessProjectRegisterInput(value: unknown): HarnessProject
     channelId: str(body.channelId),
     ...(isString(body.path) ? { path: body.path } : {}),
     ...(Array.isArray(body.repos) ? { repos: strings(body.repos) } : {}),
+    ...(Array.isArray(body.extraPaths) ? { extraPaths: strings(body.extraPaths) } : {}),
   };
 }
 

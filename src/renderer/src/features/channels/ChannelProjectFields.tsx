@@ -11,17 +11,21 @@ import {
   CircleCheck,
   Crown,
   FileDiff,
+  Folder,
   FolderOpen,
   FolderPlus,
   GitBranch,
   History,
+  IconButton,
   Input,
   LabelTooltip,
   LabelTooltipTrigger,
   LoaderCircle,
   Lock,
+  Plus,
   SlidingTabs,
   TriangleAlert,
+  X,
 } from "@openbot/ui";
 import type { AgentProfile } from "@openbot/ui/data";
 import { ChannelMemberRow } from "@openbot/ui/features/channels/ChannelMemberRow";
@@ -45,9 +49,14 @@ interface ChannelProjectFieldsProps {
   onBrowse?: (() => void) | undefined;
   checking: boolean;
   inspection: HarnessProjectInspection | null;
-  /** Names of the repositories the owner keeps, for a folder that holds several. */
+  /** Paths of the repositories the owner keeps: of a folder that holds several, and of the extra places. */
   chosen: readonly string[];
-  onChoose: (name: string, checked: boolean) => void;
+  onChoose: (path: string, checked: boolean) => void;
+  /** More places outside the folder: each a repository or a folder of several. */
+  extras: readonly string[];
+  /** Adds one more place; absent when the host does not take them, for a new product, or without a browser. */
+  onAddExtra?: (() => void) | undefined;
+  onRemoveExtra: (path: string) => void;
   /** The four Leads in role order; the first is the channel lead. */
   leads: readonly AgentProfile[];
 }
@@ -107,10 +116,15 @@ export function ChannelProjectFields(props: ChannelProjectFieldsProps) {
     const result = inspection();
     return result && !props.checking && !result.problem && !result.registered ? result : null;
   };
-  const multi = () => {
+  /** The repository list: for a folder of several, or once a repository of another place is in. */
+  const listed = () => {
     const result = ready();
-    return result?.multi ? result : null;
+    return result && (result.multi || result.repos.some((repo) => repo.extra)) ? result : null;
   };
+  const noOwnRepo = () =>
+    Boolean(listed()?.multi && !listed()?.repos.some((repo) => !repo.extra && props.chosen.includes(repo.path)));
+  const parentOf = (path: string) => path.split("/").slice(0, -1).join("/") || "/";
+  const lastOf = (path: string) => path.split("/").filter(Boolean).at(-1) ?? path;
   return (
     <>
       <SlidingTabs.Root
@@ -156,7 +170,45 @@ export function ChannelProjectFields(props: ChannelProjectFieldsProps) {
               </Button>
             )}
           </Show>
+          <Show when={props.onAddExtra}>
+            {(add) => (
+              <IconButton
+                type="button"
+                variant="outline"
+                size="icon-lg"
+                label={t("channel.project.addFolder")}
+                tooltip={t("channel.project.addFolderTooltip")}
+                onClick={() => add()()}
+              >
+                <Plus />
+              </IconButton>
+            )}
+          </Show>
         </div>
+        <Show when={props.extras.length}>
+          <div class="channel-project-extras">
+            <For each={props.extras}>
+              {(extra) => (
+                <div class="channel-project-extra">
+                  <Folder class="channel-project-repo-icon" aria-hidden="true" />
+                  <span class="channel-project-repo-name" title={extra}>
+                    {lastOf(extra)}
+                  </span>
+                  <span class="channel-project-repo-where">{parentOf(extra)}</span>
+                  <IconButton
+                    type="button"
+                    variant="ghost"
+                    size="icon-sm"
+                    label={t("channel.project.removeFolder", { folder: lastOf(extra) })}
+                    onClick={() => props.onRemoveExtra(extra)}
+                  >
+                    <X />
+                  </IconButton>
+                </div>
+              )}
+            </For>
+          </div>
+        </Show>
         <div class="channel-project-chips" aria-live="polite">
           <Show when={props.checking}>
             <Chip
@@ -208,7 +260,8 @@ export function ChannelProjectFields(props: ChannelProjectFieldsProps) {
                   label={t("channel.project.inPlace")}
                   detail={`${t("channel.project.inPlaceTooltip")} ${result().folder}`}
                 />
-                <Show when={!result().multi}>
+                {/* With a repository list, each row shows its own count. */}
+                <Show when={!listed()}>
                   <Uncommitted count={result().repos[0]?.uncommitted ?? null} />
                 </Show>
               </Show>
@@ -216,7 +269,7 @@ export function ChannelProjectFields(props: ChannelProjectFieldsProps) {
           </Show>
         </div>
       </fieldset>
-      <Show when={multi()}>
+      <Show when={listed()}>
         {(result) => (
           <fieldset class="channel-picker channel-project-repos">
             <legend>
@@ -225,23 +278,28 @@ export function ChannelProjectFields(props: ChannelProjectFieldsProps) {
                   {t("channel.project.repos")}
                 </LabelTooltipTrigger>
               </LabelTooltip>
-              <Show when={!props.chosen.length}>
+              <Show when={noOwnRepo()}>
                 <Chip tone="warn" icon={<TriangleAlert aria-hidden="true" />} label={t("channel.project.noRepo")} />
               </Show>
             </legend>
             <div class="channel-project-repo-list">
               <For each={result().repos}>
-                {(repo) => (
-                  <label class="channel-project-repo" for={`channel-project-repo-${repo.name}`}>
+                {(repo, index) => (
+                  <label class="channel-project-repo" for={`channel-project-repo-${index()}`}>
+                    {/* The project folder that is one repository always stays; only the others can be left out. */}
                     <Checkbox
-                      id={`channel-project-repo-${repo.name}`}
-                      checked={props.chosen.includes(repo.name)}
-                      onChange={(event) => props.onChoose(repo.name, event.currentTarget.checked)}
+                      id={`channel-project-repo-${index()}`}
+                      checked={!repo.extra && !result().multi ? true : props.chosen.includes(repo.path)}
+                      disabled={!repo.extra && !result().multi}
+                      onChange={(event) => props.onChoose(repo.path, event.currentTarget.checked)}
                     />
                     <GitBranch class="channel-project-repo-icon" aria-hidden="true" />
                     <span class="channel-project-repo-name" title={repo.path}>
                       {repo.name}
                     </span>
+                    <Show when={repo.extra}>
+                      <span class="channel-project-repo-where">{parentOf(repo.path)}</span>
+                    </Show>
                     <Uncommitted count={repo.uncommitted} />
                   </label>
                 )}

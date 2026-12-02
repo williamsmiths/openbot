@@ -17,6 +17,9 @@ const MULTI_REPOS = [
   { name: "imto-be-core-imto30", uncommitted: 156 },
 ];
 
+const PICKS = [MULTI_FOLDER, "/home/demo/Work/clinic-api", "/srv/shared/clinic-web"];
+let picks = 0;
+
 function slugOf(name: string): string {
   return name
     .normalize("NFD")
@@ -52,8 +55,17 @@ export function createMockHarnessProject(agentIds: () => string[], channelIds: (
         channelId: project.channelId,
         kickoff: `Project Onboarding cho ${slug}. Chỉ đọc, không sửa code.`,
       })),
+      extraFolders: true,
     };
   };
+  /** The repositories of the extra places: the multi folder gives its three, any other path is one repository. */
+  const extraRepos = (input: HarnessProjectInput) =>
+    (input.extraPaths ?? []).flatMap((extra) =>
+      (extra === MULTI_FOLDER
+        ? MULTI_REPOS.map((repo) => ({ ...repo, path: `${MULTI_FOLDER}/${repo.name}` }))
+        : [{ name: extra.split("/").at(-1) ?? extra, path: extra, uncommitted: 0 }]
+      ).map((repo) => ({ ...repo, extra: true })),
+    );
   const inspect = async (input: HarnessProjectInput): Promise<HarnessProjectInspection> => {
     await state();
     const slug = slugOf(input.name);
@@ -77,13 +89,16 @@ export function createMockHarnessProject(agentIds: () => string[], channelIds: (
       return {
         ...base,
         multi: true,
-        repos: MULTI_REPOS.map((repo) => ({ ...repo, path: `${MULTI_FOLDER}/${repo.name}` })),
+        repos: [
+          ...MULTI_REPOS.map((repo) => ({ ...repo, path: `${MULTI_FOLDER}/${repo.name}` })),
+          ...extraRepos(input),
+        ],
         registered: null,
       };
     if (input.mode === "new" && path.startsWith("/var/tmp/")) return { ...base, action: "create", registered: null };
     return {
       ...base,
-      repos: [{ name: path.split("/").at(-1) ?? path, path, uncommitted: 0 }],
+      repos: [{ name: path.split("/").at(-1) ?? path, path, uncommitted: 0 }, ...extraRepos(input)],
       registered: null,
     };
   };
@@ -95,9 +110,11 @@ export function createMockHarnessProject(agentIds: () => string[], channelIds: (
     const channelId = registered.get(slug)?.channelId ?? input.channelId;
     const created = !registered.has(slug);
     registered.set(slug, { channelId, folder: inspection.folder });
-    const chosen = input.repos?.length
-      ? inspection.repos.filter((repo) => input.repos?.includes(repo.name))
-      : inspection.repos;
+    const own = inspection.repos.filter((repo) => !repo.extra);
+    const chosen = [
+      ...(input.repos?.length ? own.filter((repo) => input.repos?.includes(repo.name)) : own),
+      ...inspection.repos.filter((repo) => repo.extra),
+    ];
     return {
       slug,
       repo: inspection.folder,
@@ -114,6 +131,7 @@ export function createMockHarnessProject(agentIds: () => string[], channelIds: (
     getHarnessProjects: () => state(),
     inspectHarnessProject: (input: HarnessProjectInput) => inspect(input),
     registerHarnessProject: (input: HarnessProjectRegisterInput) => register(input),
-    chooseHarnessFolder: async () => MULTI_FOLDER,
+    // The first pick is the folder of several; later picks are single repositories elsewhere, for "Add a folder".
+    chooseHarnessFolder: async () => PICKS[picks++ % PICKS.length] ?? MULTI_FOLDER,
   };
 }
